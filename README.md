@@ -4,7 +4,9 @@
   <a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-27272a"></a>
 </p>
 
-A black-box study of Adobe Illustrator's Pathfinder geometry, with independent implementations of the inferred cubic intersection and reconstruction model in Rust, WebAssembly, TypeScript and Python.
+A black-box study of Adobe Illustrator's Pathfinder geometry, with a numerical contact kernel and executable closed-path Boolean operations in Rust, WebAssembly, TypeScript and Python.
+
+The [Boolean engine](docs/BOOLEAN_ENGINE.md) implements all ten operation policies through two explicit backends: bounded integer-grid overlay and an experimental curve-native tagged sweep. They are independent of the inferred Adobe compatibility kernel. Both return mathematically empty results as empty; Outline is a candidate edge extraction, not Adobe chain parity.
 
 ## Observations
 
@@ -104,7 +106,7 @@ The [CI template](ci/github-actions.yml) runs the same checks on Linux. Copy it 
 
 ## Scope
 
-This repository implements the inferred numerical kernel for cubic contact discovery and tangent-preserving reconstruction. General Boolean face selection, coincident and tangential topology, compound paths, and Adobe-specific output rounding are separate problems. The kernel reports chord-level ambiguity and enforces work limits; it is not an exact geometric predicate.
+The numerical kernel implements the inferred cubic contact and tangent-preserving reconstruction model. The separate Boolean backends implement closed polygon and cubic operand selection, mixed fill rules, compound regions and solid RGB ownership. The grid backend requires explicit opt-in for cubic linearization; the curve-native backend retains curved output and remains experimental. Open cutters, stroke expansion, complex appearance, Outline chain parity, exact algebraic curve topology and Adobe-specific output rounding are not certified. See the [API and bounds](docs/BOOLEAN_ENGINE.md).
 
 The full observations cover all ten Pathfinder operations, including topology and paint inheritance. The [research notes](research/METHOD.md) describe the experimental procedure, competing models, and remaining tests. The implementation was written independently from the experimental evidence.
 

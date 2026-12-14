@@ -1,5 +1,7 @@
 # IV. Verification and remaining hypotheses
 
+Engineering update: the separate [Boolean engine](../../docs/BOOLEAN_ENGINE.md) now implements all ten selection policies for a bounded closed-path profile. This historical research study still describes the remaining requirements for unrestricted Illustrator parity and exact curve topology.
+
 ## Evidence and reproducibility
 
 The base observations and supplementary observations have separate SHA-256 manifests. The new collection ran six leased batches of 20,20,20,20,20,4 fixtures using the existing group/live-effect/expand route. All 104 cases completed; each batch verified scratch-document closure and restored the baseline document count. No global preferences changed. Raw bridge receipts and target identifiers are not published.

@@ -1,4 +1,6 @@
 //! Candidate numerical profile inferred from Illustrator Pathfinder experiments.
+pub mod boolean;
+pub mod curves;
 use serde::{Deserialize, Serialize};
 pub type Point = [f64; 2];
 pub type Cubic = [Point; 4];
@@ -129,7 +131,7 @@ pub fn intersections(a: &Cubic, b: &Cubic, precision: f64) -> Result<Contacts> {
     let db = depth(b, precision)?;
     let na = 1usize << da;
     let nb = 1usize << db;
-    if na.checked_mul(nb).unwrap_or(usize::MAX) > MAX_PAIR_TESTS {
+    if na.saturating_mul(nb) > MAX_PAIR_TESTS {
         return Err("pair budget exceeded");
     }
     let pa = poly(a, da);

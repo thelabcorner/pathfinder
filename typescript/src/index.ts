@@ -1,4 +1,5 @@
 export type Point = readonly [number,number];
+export * from "./boolean.js";
 export type Cubic = readonly [Point,Point,Point,Point];
 export const Q=1/16384;
 const add=(a:Point,b:Point):Point=>[a[0]+b[0],a[1]+b[1]];

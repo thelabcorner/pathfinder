@@ -15,6 +15,8 @@ jobs:
         with:
           targets: wasm32-unknown-unknown
       - run: cargo test --locked
+      - run: cargo fmt --all -- --check
+      - run: cargo clippy --locked --all-targets -- -D warnings
       - run: cargo build --locked --release
       - run: npm ci --prefix typescript
       - run: npm test --prefix typescript
@@ -22,6 +24,7 @@ jobs:
       - run: cargo install wasm-pack --locked
       - run: wasm-pack build --target nodejs --out-dir wasm/pkg --release
       - run: node tools/parity.mjs
+      - run: node tools/boolean-parity.mjs
       - run: node tools/score.mjs --check
       - run: python research/studies/orthogonal_oracle.py --check
       - run: node tools/study-numerics.mjs --check
