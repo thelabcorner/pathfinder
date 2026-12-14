@@ -1,0 +1,99 @@
+<p align="center"><img src="assets/pathfinder.svg" alt="Pathfinder. Animated cubic chord intersection." width="100%"></p>
+
+<p align="center">
+  <a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-27272a"></a>
+</p>
+
+A black-box study of Adobe Illustrator's Pathfinder geometry, with independent implementations of the inferred cubic intersection and reconstruction model in Rust, WebAssembly, TypeScript and Python.
+
+## Observations
+
+The corpus contains 892 executions of 868 distinct synthetic fixtures in Illustrator 31.0.1 (build 8R). The experiments used the live Pathfinder effect followed by expansion. The input and output anchors, handles, contour hierarchy and appearance were recorded. [Measurements and batch metadata](research/data/) are included.
+
+For isolated cubic/line intersections, a uniform dyadic subdivision model explains the measured coordinates with an RMSE of 0.00003948 pt across 218 contacts. Of these, 211 fall within one diagonal increment of the candidate 1/16384 pt coordinate lattice. The 36 fixtures designed around a prospective quantized precision transition all meet that tolerance. One contact near the closing chord was excluded from the scoring set. See the [recomputed results](research/data/model-score.json) and [scoring code](tools/score.mjs).
+
+## Numerical model
+
+For a cubic with control points P0 through P3, define the second differences:
+
+![D0 = P0 − 2P1 + P2; D1 = P1 − 2P2 + P3](assets/math/second-difference.svg)
+
+The linear interpolation error bound on a parameter interval of width h is:
+
+![The infinity norm of B minus L is at most h squared over eight times the maximum second derivative norm, equal to three quarters M h squared](assets/math/bound.svg)
+
+The observed transition near the documented nominal precision of 10 microns is consistent with an upward-quantized precision. Here p is in microns, and the threshold is in points.
+
+![q = 2 to the minus 14; tau(p) = 4q/3 times ceiling(72p / (25400q))](assets/math/precision.svg)
+
+A global bound on the second differences determines the number of uniform dyadic subdivisions:
+
+![M is the maximum infinity norm of D0 and D1; n is the maximum of zero and ceiling(log base four of M divided by tau)](assets/math/depth.svg)
+
+The model intersects the resulting chords, recovers the parameter on each original curve, and reconstructs its cubic subinterval by De Casteljau subdivision. Translating the control handle by the endpoint displacement preserves its local tangent vector:
+
+![H prime = H + I minus B(t)](assets/math/handle.svg)
+
+The final coordinate materialization rule remains unresolved. The library returns unquantized chord contacts and original-curve residuals. The precision parameter is a model parameter; measurements at non-default Illustrator precision settings remain outstanding.
+
+## Use
+
+Rust:
+
+```rust
+use pathfinder_research::{intersections, reconstruct};
+
+let a = [[0.,0.], [0.,100.], [100.,100.], [100.,0.]];
+let b = [[25.,-5.], [25.,-5.], [25.,80.], [25.,80.]];
+let result = intersections(&a, &b, 10.0).unwrap();
+let hit = &result.contacts[0];
+let segment = reconstruct(&a, hit.a, 1.0, hit.point, a[3]).unwrap();
+```
+
+TypeScript:
+
+```ts
+import { intersections } from "./typescript/dist/index.js";
+const result = intersections(
+  [[0,0], [0,100], [100,100], [100,0]],
+  [[25,-5], [25,-5], [25,80], [25,80]]
+);
+```
+
+Python:
+
+```python
+from pathfinder_research import intersections
+result = intersections(
+    [(0,0), (0,100), (100,100), (100,0)],
+    [(25,-5), (25,-5), (25,80), (25,80)],
+)
+```
+
+Build and reproduce from a checkout:
+
+```sh
+cargo test --locked
+cargo build --release --locked
+npm ci --prefix typescript
+npm test --prefix typescript
+python -m pip install -e ./python
+python -m unittest discover -s python/tests
+wasm-pack build --target nodejs --out-dir wasm/pkg --release
+node tools/parity.mjs
+node tools/score.mjs
+```
+
+The WASM package exposes `analyze_wasm(input: string): string`, accepting the same JSON as the Rust CLI: `{"a":[[0,0],[0,100],[100,100],[100,0]],"b":[[25,-5],[25,-5],[25,80],[25,80]],"precision":10}`. These packages are source-distributed.
+
+The [CI template](ci/github-actions.yml) runs the same checks on Linux. Copy it to `.github/workflows/ci.yml` to enable GitHub Actions.
+
+## Scope
+
+This repository implements the inferred numerical kernel for cubic contact discovery and tangent-preserving reconstruction. General Boolean face selection, coincident and tangential topology, compound paths, and Adobe-specific output rounding are separate problems. The kernel reports chord-level ambiguity and enforces work limits; it is not an exact geometric predicate.
+
+The full observations cover all ten Pathfinder operations, including topology and paint inheritance. The [research notes](research/METHOD.md) describe the experimental procedure, competing models, and remaining tests. The implementation was written independently from the experimental evidence.
+
+The header was compiled with [PHASOR](https://github.com/thelabcorner/Phasor) and [SIEVE](https://github.com/thelabcorner/SIEVE). The animation illustrates sampled chord contacts; playback uses native SVG animation. Equation artwork is generated by LaTeX and dvisvgm; source is in `assets/math/`. Rebuild it with `python tools/render-equations.py` after installing those tools.
+
+Jackson Cummings · Independent applied research · MIT

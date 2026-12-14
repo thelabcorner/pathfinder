@@ -1,0 +1,9 @@
+/target/
+/wasm/pkg/
+/typescript/dist/
+/typescript/node_modules/
+__pycache__/
+.venv/
+*.pyc
+*.egg-info/
+/research/collection/evidence/

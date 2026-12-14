@@ -1,0 +1,70 @@
+{
+  "phasor": "00c45d604b15c9178000f2b9d264e4b5a2deba2d",
+  "sieve": "15ce4ab6d9b5021e63f156a1c1683f36158a179f",
+  "frames": 97,
+  "geometry": "Sampled numerical chord contacts; linear interpolation between animation samples",
+  "phasorReport": {
+    "status": "exact",
+    "guarantee": "structural-under-preconditions-not-browser-certified",
+    "effects": [
+      {
+        "target": "cut",
+        "property": "x1",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "cut",
+        "property": "x2",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "contact",
+        "property": "cx",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "contact",
+        "property": "cy",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      }
+    ],
+    "bytes": 33761
+  },
+  "sieveReport": {
+    "strategy": "static",
+    "objective": "balanced",
+    "width": 1200,
+    "height": 344,
+    "columns": 200,
+    "rows": 57,
+    "cells": 11400,
+    "intervals": 0,
+    "sampleCount": 11400,
+    "durationMs": 0,
+    "fps": 0,
+    "bytes": 20783,
+    "staticCells": 11400,
+    "dynamicCells": 0,
+    "changedCells": 0,
+    "loopSeamCells": 0,
+    "cohorts": 0,
+    "tracks": 0,
+    "paths": 1,
+    "geometryCopies": 0,
+    "selectionScore": 20783,
+    "candidateBytes": {},
+    "candidateMetrics": {},
+    "skippedCandidates": [],
+    "skipReasons": {},
+    "frameError": "zero at sampled grid states",
+    "continuousError": "not certified"
+  }
+}

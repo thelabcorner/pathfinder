@@ -1,0 +1,25 @@
+name: CI
+on: [push, pull_request]
+jobs:
+  parity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - run: cargo test --locked
+      - run: cargo build --locked --release
+      - run: npm ci --prefix typescript
+      - run: npm test --prefix typescript
+      - run: PYTHONPATH=python/src python -m unittest discover -s python/tests
+      - run: cargo install wasm-pack --locked
+      - run: wasm-pack build --target nodejs --out-dir wasm/pkg --release
+      - run: node tools/parity.mjs
+      - run: node tools/score.mjs --check

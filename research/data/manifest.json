@@ -1,0 +1,368 @@
+{
+  "schema": 1,
+  "executions": 892,
+  "uniqueFixtures": 868,
+  "batches": [
+    {
+      "batch": 1,
+      "version": "31.0.1",
+      "build": "8R",
+      "route": "group/live-pathfinder/expandStyle",
+      "coordinateSystem": "CoordinateSystem.DOCUMENTCOORDINATESYSTEM",
+      "count": 24,
+      "cleanup": true
+    },
+    {
+      "batch": 2,
+      "version": "31.0.1",
+      "build": "8R",
+      "route": "group/live-pathfinder/expandStyle",
+      "coordinateSystem": "CoordinateSystem.DOCUMENTCOORDINATESYSTEM",
+      "count": 24,
+      "cleanup": true
+    },
+    {
+      "batch": 3,
+      "version": "31.0.1",
+      "build": "8R",
+      "route": "group/live-pathfinder/expandStyle",
+      "coordinateSystem": "CoordinateSystem.DOCUMENTCOORDINATESYSTEM",
+      "count": 24,
+      "cleanup": true
+    },
+    {
+      "batch": 4,
+      "version": "31.0.1",
+      "build": "8R",
+      "route": "group/live-pathfinder/expandStyle",
+      "coordinateSystem": "CoordinateSystem.DOCUMENTCOORDINATESYSTEM",
+      "count": 24,
+      "cleanup": true
+    },
+    {
+      "batch": 5,
+      "version": "31.0.1",
+      "build": "8R",
+      "route": "group/live-pathfinder/expandStyle",
+      "coordinateSystem": "CoordinateSystem.DOCUMENTCOORDINATESYSTEM",
+      "count": 24,
+      "cleanup": true
+    },
+    {
+      "batch": 6,
+      "version": "31.0.1",
+      "build": "8R",
+      "route": "group/live-pathfinder/expandStyle",
+      "coordinateSystem": "CoordinateSystem.DOCUMENTCOORDINATESYSTEM",
+      "count": 10,
+      "cleanup": true
+    },
+    {
+      "batch": 7,
+      "version": "31.0.1",
+      "build": "8R",
+      "route": "group/live-pathfinder/expandStyle",
+      "coordinateSystem": "CoordinateSystem.DOCUMENTCOORDINATESYSTEM",
+      "count": 24,
+      "cleanup": true
+    },
+    {
+      "batch": 8,
+      "version": "31.0.1",
+      "build": "8R",
+      "route": "group/live-pathfinder/expandStyle",
+      "coordinateSystem": "CoordinateSystem.DOCUMENTCOORDINATESYSTEM",
+      "count": 12,
+      "cleanup": true
+    },
+    {
+      "batch": 9,
+      "version": "31.0.1",
+      "build": "8R",
+      "route": "group/live-pathfinder/expandStyle",
+      "coordinateSystem": "CoordinateSystem.DOCUMENTCOORDINATESYSTEM",
+      "count": 24,
+      "cleanup": true
+    },
+    {
+      "batch": 10,
+      "version": "31.0.1",
+      "build": "8R",
+      "route": "group/live-pathfinder/expandStyle",
+      "coordinateSystem": "CoordinateSystem.DOCUMENTCOORDINATESYSTEM",
+      "count": 24,
+      "cleanup": true
+    },
+    {
+      "batch": 11,
+      "version": "31.0.1",
+      "build": "8R",
+      "route": "group/live-pathfinder/expandStyle",
+      "coordinateSystem": "CoordinateSystem.DOCUMENTCOORDINATESYSTEM",
+      "count": 24,
+      "cleanup": true
+    },
+    {
+      "batch": 12,
+      "version": "31.0.1",
+      "build": "8R",
+      "route": "group/live-pathfinder/expandStyle",
+      "coordinateSystem": "CoordinateSystem.DOCUMENTCOORDINATESYSTEM",
+      "count": 17,
+      "cleanup": true
+    },
+    {
+      "batch": 13,
+      "version": "31.0.1",
+      "build": "8R",
+      "route": "group/live-pathfinder/expandStyle",
+      "coordinateSystem": "CoordinateSystem.DOCUMENTCOORDINATESYSTEM",
+      "count": 24,
+      "cleanup": true
+    },
+    {
+      "batch": 14,
+      "version": "31.0.1",
+      "build": "8R",
+      "route": "group/live-pathfinder/expandStyle",
+      "coordinateSystem": "CoordinateSystem.DOCUMENTCOORDINATESYSTEM",
+      "count": 24,
+      "cleanup": true
+    },
+    {
+      "batch": 15,
+      "version": "31.0.1",
+      "build": "8R",
+      "route": "group/live-pathfinder/expandStyle",
+      "coordinateSystem": "CoordinateSystem.DOCUMENTCOORDINATESYSTEM",
+      "count": 24,
+      "cleanup": true
+    },
+    {
+      "batch": 16,
+      "version": "31.0.1",
+      "build": "8R",
+      "route": "group/live-pathfinder/expandStyle",
+      "coordinateSystem": "CoordinateSystem.DOCUMENTCOORDINATESYSTEM",
+      "count": 24,
+      "cleanup": true
+    },
+    {
+      "batch": 17,
+      "version": "31.0.1",
+      "build": "8R",
+      "route": "group/live-pathfinder/expandStyle",
+      "coordinateSystem": "CoordinateSystem.DOCUMENTCOORDINATESYSTEM",
+      "count": 24,
+      "cleanup": true
+    },
+    {
+      "batch": 18,
+      "version": "31.0.1",
+      "build": "8R",
+      "route": "group/live-pathfinder/expandStyle",
+      "coordinateSystem": "CoordinateSystem.DOCUMENTCOORDINATESYSTEM",
+      "count": 24,
+      "cleanup": true
+    },
+    {
+      "batch": 19,
+      "version": "31.0.1",
+      "build": "8R",
+      "route": "group/live-pathfinder/expandStyle",
+      "coordinateSystem": "CoordinateSystem.DOCUMENTCOORDINATESYSTEM",
+      "count": 24,
+      "cleanup": true
+    },
+    {
+      "batch": 20,
+      "version": "31.0.1",
+      "build": "8R",
+      "route": "group/live-pathfinder/expandStyle",
+      "coordinateSystem": "CoordinateSystem.DOCUMENTCOORDINATESYSTEM",
+      "count": 24,
+      "cleanup": true
+    },
+    {
+      "batch": 21,
+      "version": "31.0.1",
+      "build": "8R",
+      "route": "group/live-pathfinder/expandStyle",
+      "coordinateSystem": "CoordinateSystem.DOCUMENTCOORDINATESYSTEM",
+      "count": 24,
+      "cleanup": true
+    },
+    {
+      "batch": 22,
+      "version": "31.0.1",
+      "build": "8R",
+      "route": "group/live-pathfinder/expandStyle",
+      "coordinateSystem": "CoordinateSystem.DOCUMENTCOORDINATESYSTEM",
+      "count": 24,
+      "cleanup": true
+    },
+    {
+      "batch": 23,
+      "version": "31.0.1",
+      "build": "8R",
+      "route": "group/live-pathfinder/expandStyle",
+      "coordinateSystem": "CoordinateSystem.DOCUMENTCOORDINATESYSTEM",
+      "count": 3,
+      "cleanup": true
+    },
+    {
+      "batch": 24,
+      "version": "31.0.1",
+      "build": "8R",
+      "route": "group/live-pathfinder/expandStyle",
+      "coordinateSystem": "CoordinateSystem.DOCUMENTCOORDINATESYSTEM",
+      "count": 24,
+      "cleanup": true
+    },
+    {
+      "batch": 25,
+      "version": "31.0.1",
+      "build": "8R",
+      "route": "group/live-pathfinder/expandStyle",
+      "coordinateSystem": "CoordinateSystem.DOCUMENTCOORDINATESYSTEM",
+      "count": 24,
+      "cleanup": true
+    },
+    {
+      "batch": 26,
+      "version": "31.0.1",
+      "build": "8R",
+      "route": "group/live-pathfinder/expandStyle",
+      "coordinateSystem": "CoordinateSystem.DOCUMENTCOORDINATESYSTEM",
+      "count": 24,
+      "cleanup": true
+    },
+    {
+      "batch": 27,
+      "version": "31.0.1",
+      "build": "8R",
+      "route": "group/live-pathfinder/expandStyle",
+      "coordinateSystem": "CoordinateSystem.DOCUMENTCOORDINATESYSTEM",
+      "count": 24,
+      "cleanup": true
+    },
+    {
+      "batch": 28,
+      "version": "31.0.1",
+      "build": "8R",
+      "route": "group/live-pathfinder/expandStyle",
+      "coordinateSystem": "CoordinateSystem.DOCUMENTCOORDINATESYSTEM",
+      "count": 24,
+      "cleanup": true
+    },
+    {
+      "batch": 29,
+      "version": "31.0.1",
+      "build": "8R",
+      "route": "group/live-pathfinder/expandStyle",
+      "coordinateSystem": "CoordinateSystem.DOCUMENTCOORDINATESYSTEM",
+      "count": 24,
+      "cleanup": true
+    },
+    {
+      "batch": 30,
+      "version": "31.0.1",
+      "build": "8R",
+      "route": "group/live-pathfinder/expandStyle",
+      "coordinateSystem": "CoordinateSystem.DOCUMENTCOORDINATESYSTEM",
+      "count": 24,
+      "cleanup": true
+    },
+    {
+      "batch": 31,
+      "version": "31.0.1",
+      "build": "8R",
+      "route": "group/live-pathfinder/expandStyle",
+      "coordinateSystem": "CoordinateSystem.DOCUMENTCOORDINATESYSTEM",
+      "count": 24,
+      "cleanup": true
+    },
+    {
+      "batch": 32,
+      "version": "31.0.1",
+      "build": "8R",
+      "route": "group/live-pathfinder/expandStyle",
+      "coordinateSystem": "CoordinateSystem.DOCUMENTCOORDINATESYSTEM",
+      "count": 24,
+      "cleanup": true
+    },
+    {
+      "batch": 33,
+      "version": "31.0.1",
+      "build": "8R",
+      "route": "group/live-pathfinder/expandStyle",
+      "coordinateSystem": "CoordinateSystem.DOCUMENTCOORDINATESYSTEM",
+      "count": 24,
+      "cleanup": true
+    },
+    {
+      "batch": 34,
+      "version": "31.0.1",
+      "build": "8R",
+      "route": "group/live-pathfinder/expandStyle",
+      "coordinateSystem": "CoordinateSystem.DOCUMENTCOORDINATESYSTEM",
+      "count": 24,
+      "cleanup": true
+    },
+    {
+      "batch": 35,
+      "version": "31.0.1",
+      "build": "8R",
+      "route": "group/live-pathfinder/expandStyle",
+      "coordinateSystem": "CoordinateSystem.DOCUMENTCOORDINATESYSTEM",
+      "count": 24,
+      "cleanup": true
+    },
+    {
+      "batch": 36,
+      "version": "31.0.1",
+      "build": "8R",
+      "route": "group/live-pathfinder/expandStyle",
+      "coordinateSystem": "CoordinateSystem.DOCUMENTCOORDINATESYSTEM",
+      "count": 10,
+      "cleanup": true
+    },
+    {
+      "batch": 37,
+      "version": "31.0.1",
+      "build": "8R",
+      "route": "group/live-pathfinder/expandStyle",
+      "coordinateSystem": "CoordinateSystem.DOCUMENTCOORDINATESYSTEM",
+      "count": 24,
+      "cleanup": true
+    },
+    {
+      "batch": 38,
+      "version": "31.0.1",
+      "build": "8R",
+      "route": "group/live-pathfinder/expandStyle",
+      "coordinateSystem": "CoordinateSystem.DOCUMENTCOORDINATESYSTEM",
+      "count": 24,
+      "cleanup": true
+    },
+    {
+      "batch": 39,
+      "version": "31.0.1",
+      "build": "8R",
+      "route": "group/live-pathfinder/expandStyle",
+      "coordinateSystem": "CoordinateSystem.DOCUMENTCOORDINATESYSTEM",
+      "count": 24,
+      "cleanup": true
+    },
+    {
+      "batch": 40,
+      "version": "31.0.1",
+      "build": "8R",
+      "route": "group/live-pathfinder/expandStyle",
+      "coordinateSystem": "CoordinateSystem.DOCUMENTCOORDINATESYSTEM",
+      "count": 24,
+      "cleanup": true
+    }
+  ],
+  "sha256": "dd6929afa5a6a1bdf53a93dafc392f0432baf900c5ebde66def4388089e9b9ad"
+}

@@ -1,0 +1,3 @@
+# Contributing
+
+Keep measured observations separate from model predictions. New evidence must include synthetic operands, software version, capture route and output geometry. Preserve the original corpus checksum; add new batches as a separately identified dataset. For numerical changes, add a shared parity fixture and report changes to the score. Avoid changing thresholds to fit a holdout after inspecting its outcome. Run the native, Python, TypeScript and WASM checks before submitting a patch.

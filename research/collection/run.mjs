@@ -1,0 +1,40 @@
+import {pathToFileURL} from "node:url";
+if(!process.env.COMTOOL_SDK)throw Error("Set COMTOOL_SDK to the absolute path of your COMTool V2 Node SDK index.mjs");
+const {ComToolLocalRuntime,unwrapProtocolValue}=await import(pathToFileURL(process.env.COMTOOL_SDK).href);
+import {makeCases} from "./fixtures.mjs";
+import {deepCases} from "./deep-fixtures.mjs";
+import {advancedCases,precisionCases,latticePrecisionCases,roundingOrderCases} from "./advanced-fixtures.mjs";
+import {readFile,mkdir,writeFile} from "node:fs/promises";
+import {resolve,dirname} from "node:path";
+import {fileURLToPath} from "node:url";
+import {randomUUID,createHash} from "node:crypto";
+const here=dirname(fileURLToPath(import.meta.url));
+const [targetId,family="baseline",limit="12",offset="0"]=process.argv.slice(2);
+if(!targetId?.startsWith("illustrator:"))throw Error("Exact Illustrator target required");
+const pool=family==="deep"?deepCases():family==="advanced"?advancedCases():[...makeCases(),...deepCases(),...advancedCases(),...precisionCases(),...latticePrecisionCases(),...roundingOrderCases()];
+const cases=pool.filter(c=>family==="all"||family==="deep"||family==="advanced"||c.family===family).slice(Number(offset),Number(offset)+Number(limit));
+if(cases.length<1||cases.length>24)throw Error("Run 1-24 fixtures per batch");
+const id=randomUUID(),dir=resolve(process.env.PATHFINDER_EVIDENCE_DIR??resolve(here,"evidence"),id);
+await mkdir(dir,{recursive:true});
+const body=await readFile(resolve(here,"collector.jsx"),"utf8"),file=resolve(dir,"results.jsonl");
+const source="var cases="+JSON.stringify(cases)+";\nvar evidencePath="+JSON.stringify(file)+";\nvar runId="+JSON.stringify(id)+";\n"+body;
+const manifest={id,targetId,family,count:cases.length,sha256:createHash("sha256").update(source).digest("hex")};
+await writeFile(resolve(dir,"manifest.json"),JSON.stringify(manifest,null,2));
+console.log("batch",JSON.stringify(manifest));
+const runtime=await ComToolLocalRuntime.start({host:"illustrator",stateDir:resolve(dir,"runtime-state"),selfHeal:false});
+let session,uncertain=false;
+try {
+  session=await runtime.openSession({targetId,lease:true,leaseWaitMs:3000,targetRebindMs:0});
+  const v=await runtime.runner.client.execute("script.validate",{kind:"code",source});
+  if(!v.ok||!unwrapProtocolValue(v.result).clean)throw Error("Preflight: "+JSON.stringify(v));
+  const r=await session.execute("script.eval",{kind:"code",source,args:[],effects:"unknown"},{id:"pf-"+id,policy:{workerWatchdogMs:90000}});
+  uncertain=r.status==="reconciliation_required"||r.error?.execution==="ambiguous";
+  await writeFile(resolve(dir,"receipt.json"),JSON.stringify(r,null,2));
+  console.log("receipt",JSON.stringify(r));
+  if(!r.ok)throw Error("Collection failed");
+  const rows=(await readFile(file,"utf8")).replace(/^\uFEFF/,"").trim().split(/\r?\n/).map(JSON.parse);
+  const h=rows[0],f=rows.at(-1),v2=unwrapProtocolValue(r.result);
+  if(h.runId!==id||rows.length!==cases.length+2||f.type!=="footer"||!f.cleanup||v2.cleanup!==true||f.completed+f.errors!==cases.length)throw Error("Evidence mismatch");
+  console.log(JSON.stringify(rows.map(x=>x.type==="case"?{id:x.id,stage:x.stage,error:x.error,paths:x.expanded?.pathCount,roots:x.expanded?.roots.map(a=>a.type)}:x)));
+} catch(e){console.error(e.message);process.exitCode=1}
+finally{if(session&&!uncertain)await session.releaseLease();await runtime.close()}
