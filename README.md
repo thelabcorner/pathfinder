@@ -8,9 +8,23 @@ A black-box study of Adobe Illustrator's Pathfinder geometry, with independent i
 
 ## Observations
 
-The corpus contains 892 executions of 868 distinct synthetic fixtures in Illustrator 31.0.1 (build 8R). The experiments used the live Pathfinder effect followed by expansion. The input and output anchors, handles, contour hierarchy and appearance were recorded. [Measurements and batch metadata](research/data/) are included.
+The corpus contains 996 executions of 972 distinct synthetic fixtures in Illustrator 31.0.1 (build 8R). The original 892 executions and the supplementary 104 executions are stored separately, with independent checksums. The experiments used the live Pathfinder effect followed by expansion. The input and output anchors, handles, contour hierarchy and appearance were recorded. [Measurements and batch metadata](research/data/) are included.
 
 For isolated cubic/line intersections, a uniform dyadic subdivision model explains the measured coordinates with an RMSE of 0.00003948 pt across 218 contacts. Of these, 211 fall within one diagonal increment of the candidate 1/16384 pt coordinate lattice. The 36 fixtures designed around a prospective quantized precision transition all meet that tolerance. One contact near the closing chord was excluded from the scoring set. See the [recomputed results](research/data/model-score.json) and [scoring code](tools/score.mjs).
+
+## Mathematical studies
+
+The [research series](research/studies/) develops the interpolation bound, curve contact conditioning, tangent-preserving cubic reconstruction, planar arrangement and winding algebra, all ten operation policies, and competing numerical representation hypotheses.
+
+The supplementary experiment crosses eight integral rectilinear configurations with all ten operations and adds 24 curve-pair cases. An independent [integer-cell oracle](research/studies/orthogonal_oracle.py) compares coverage, paint, connected partitions and outline edges on 179 eligible cases. Of 167 filled-operation cases, 149 match the predicted coverage and paint; the remaining 18 retain the source appearance where the mathematical result would be empty. Neither tested Outline rule explains every case. A revised Crop partition rule matches all 12 eligible cases, but was derived after inspecting the data.
+
+The [numerical study](research/data/numerical-studies.json) compares chord contacts with locally refined curve intersections, evaluates 200 contact-handle reconstructions and independently integrates the signed area of 1,441 captured closed paths. These are conditional comparisons, not a certificate for unrestricted Illustrator parity.
+
+Recompute the studies after building the TypeScript package:
+
+    node tools/score.mjs --check
+    python research/studies/orthogonal_oracle.py --check
+    node tools/study-numerics.mjs --check
 
 ## Numerical model
 

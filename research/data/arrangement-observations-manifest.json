@@ -1,0 +1,62 @@
+{
+  "schema": 1,
+  "executions": 104,
+  "uniqueFixtures": 104,
+  "batches": [
+    {
+      "batch": 1,
+      "version": "31.0.1",
+      "build": "8R",
+      "route": "group/live-pathfinder/expandStyle",
+      "coordinateSystem": "CoordinateSystem.DOCUMENTCOORDINATESYSTEM",
+      "count": 20,
+      "cleanup": true
+    },
+    {
+      "batch": 2,
+      "version": "31.0.1",
+      "build": "8R",
+      "route": "group/live-pathfinder/expandStyle",
+      "coordinateSystem": "CoordinateSystem.DOCUMENTCOORDINATESYSTEM",
+      "count": 4,
+      "cleanup": true
+    },
+    {
+      "batch": 3,
+      "version": "31.0.1",
+      "build": "8R",
+      "route": "group/live-pathfinder/expandStyle",
+      "coordinateSystem": "CoordinateSystem.DOCUMENTCOORDINATESYSTEM",
+      "count": 20,
+      "cleanup": true
+    },
+    {
+      "batch": 4,
+      "version": "31.0.1",
+      "build": "8R",
+      "route": "group/live-pathfinder/expandStyle",
+      "coordinateSystem": "CoordinateSystem.DOCUMENTCOORDINATESYSTEM",
+      "count": 20,
+      "cleanup": true
+    },
+    {
+      "batch": 5,
+      "version": "31.0.1",
+      "build": "8R",
+      "route": "group/live-pathfinder/expandStyle",
+      "coordinateSystem": "CoordinateSystem.DOCUMENTCOORDINATESYSTEM",
+      "count": 20,
+      "cleanup": true
+    },
+    {
+      "batch": 6,
+      "version": "31.0.1",
+      "build": "8R",
+      "route": "group/live-pathfinder/expandStyle",
+      "coordinateSystem": "CoordinateSystem.DOCUMENTCOORDINATESYSTEM",
+      "count": 20,
+      "cleanup": true
+    }
+  ],
+  "sha256": "32e291560e2d17798582fb98567543d41e15e5805e076a818240ff99bb7d9a1c"
+}

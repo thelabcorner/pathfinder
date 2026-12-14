@@ -23,3 +23,5 @@ jobs:
       - run: wasm-pack build --target nodejs --out-dir wasm/pkg --release
       - run: node tools/parity.mjs
       - run: node tools/score.mjs --check
+      - run: python research/studies/orthogonal_oracle.py --check
+      - run: node tools/study-numerics.mjs --check

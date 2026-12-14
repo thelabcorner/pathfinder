@@ -1,10 +1,14 @@
 // Import only synthetic geometry and observation fields from local runs.
-// Usage: node tools/export-evidence.mjs /path/to/illustrator-pathfinder
+// Usage: node tools/export-evidence.mjs /path/to/illustrator-pathfinder [dataset-stem]
 import fs from "node:fs";
 import path from "node:path";
 import {createHash} from "node:crypto";
 const source=process.argv[2];
 if(!source)throw Error("Source research directory required");
+const stem=process.argv[3]??"observations";
+if(!/^[a-z][a-z0-9-]{0,63}$/.test(stem))throw Error("Invalid dataset stem");
+const dataFile="research/data/"+stem+".jsonl",manifestFile="research/data/"+(stem==="observations"?"manifest":stem+"-manifest")+".json";
+if(fs.existsSync(dataFile)||fs.existsSync(manifestFile))throw Error("Refusing to overwrite a published dataset");
 const root=path.join(source,"evidence");
 const read=p=>fs.readFileSync(p,"utf8").replace(/^\uFEFF/,"");
 const fields=(o,keys)=>Object.fromEntries(keys.filter(k=>Object.hasOwn(o,k)).map(k=>[k,o[k]]));
@@ -31,7 +35,8 @@ const jsonl=cases.map(x=>JSON.stringify(x)).join("\n")+"\n";
 // Reject accidental machine paths, emails, secrets, or runtime identifiers.
 if(/(?:[A-Za-z]:\\\\|\/Users\/|\/home\/|@gmail\.com|ghp_[A-Za-z0-9]|illustrator:[a-f0-9]{12})/i.test(jsonl))throw Error("Unexpected private metadata");
 fs.mkdirSync("research/data",{recursive:true});
-fs.writeFileSync("research/data/observations.jsonl",jsonl);
+if(!cases.length)throw Error("No complete evidence batches");
+fs.writeFileSync(dataFile,jsonl,{flag:"wx"});
 const manifest={schema:1,executions:cases.length,uniqueFixtures:new Set(cases.map(c=>c.id)).size,batches,sha256:createHash("sha256").update(jsonl).digest("hex")};
-fs.writeFileSync("research/data/manifest.json",JSON.stringify(manifest,null,2)+"\n");
+fs.writeFileSync(manifestFile,JSON.stringify(manifest,null,2)+"\n",{flag:"wx"});
 console.log(JSON.stringify({executions:manifest.executions,uniqueFixtures:manifest.uniqueFixtures,batches:batches.length,bytes:Buffer.byteLength(jsonl)}));

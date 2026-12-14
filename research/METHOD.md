@@ -1,5 +1,7 @@
 # Numerical behavior of Illustrator Pathfinder
 
+The [mathematical study series](studies/) extends the original experiments with 104 new live executions and independent operation-policy, curve-pair, area and representation analyses. The original dataset and its checksum are preserved. The supplementary dataset has its own manifest.
+
 ## Method
 
 Synthetic path fixtures were created in disposable Illustrator documents. Two operands were grouped, the named live Pathfinder effect applied, and the result expanded. The collector recorded the authored geometry, captured source geometry, live effect state, and expanded paths. Batches were accepted only when all cases completed and the baseline document count was restored. The public dataset excludes bridge receipts, machine paths, runtime state and target identifiers. It retains synthetic fixture identifiers, source and result geometry, and collection metadata. The collection route is the live effect, not a direct panel or SDK invocation.

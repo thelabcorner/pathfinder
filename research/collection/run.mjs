@@ -4,6 +4,7 @@ const {ComToolLocalRuntime,unwrapProtocolValue}=await import(pathToFileURL(proce
 import {makeCases} from "./fixtures.mjs";
 import {deepCases} from "./deep-fixtures.mjs";
 import {advancedCases,precisionCases,latticePrecisionCases,roundingOrderCases} from "./advanced-fixtures.mjs";
+import {arrangementCases} from "./arrangement-fixtures.mjs";
 import {readFile,mkdir,writeFile} from "node:fs/promises";
 import {resolve,dirname} from "node:path";
 import {fileURLToPath} from "node:url";
@@ -11,7 +12,7 @@ import {randomUUID,createHash} from "node:crypto";
 const here=dirname(fileURLToPath(import.meta.url));
 const [targetId,family="baseline",limit="12",offset="0"]=process.argv.slice(2);
 if(!targetId?.startsWith("illustrator:"))throw Error("Exact Illustrator target required");
-const pool=family==="deep"?deepCases():family==="advanced"?advancedCases():[...makeCases(),...deepCases(),...advancedCases(),...precisionCases(),...latticePrecisionCases(),...roundingOrderCases()];
+const pool=family==="deep"?deepCases():family==="advanced"?advancedCases():[...makeCases(),...deepCases(),...advancedCases(),...precisionCases(),...latticePrecisionCases(),...roundingOrderCases(),...arrangementCases()];
 const cases=pool.filter(c=>family==="all"||family==="deep"||family==="advanced"||c.family===family).slice(Number(offset),Number(offset)+Number(limit));
 if(cases.length<1||cases.length>24)throw Error("Run 1-24 fixtures per batch");
 const id=randomUUID(),dir=resolve(process.env.PATHFINDER_EVIDENCE_DIR??resolve(here,"evidence"),id);
