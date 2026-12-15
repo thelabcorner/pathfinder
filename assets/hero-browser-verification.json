@@ -1,0 +1,17 @@
+{
+  "svgSha256": "987b06d0444d5b04535ffeec799b04cb50aa47f7889dccf6698ae0c1257a49cc",
+  "browser": "Chromium 158.0.8127.108",
+  "viewport": [
+    1200,
+    400
+  ],
+  "checks": {
+    "phaseHolds": 4,
+    "synchronizedSweep": true,
+    "pixelIdenticalLoopSeam": true,
+    "inlineReducedMotion": true,
+    "imageModePlayback": true,
+    "imageModeReducedMotion": true,
+    "noPageErrors": true
+  }
+}

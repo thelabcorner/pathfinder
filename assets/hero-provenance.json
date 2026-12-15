@@ -1,57 +1,319 @@
 {
   "phasor": "00c45d604b15c9178000f2b9d264e4b5a2deba2d",
   "sieve": "15ce4ab6d9b5021e63f156a1c1683f36158a179f",
-  "frames": 97,
-  "geometry": "Sampled numerical chord contacts; linear interpolation between animation samples",
+  "durationMs": 16000,
+  "geometry": "Four actual curve-native Boolean outputs; animated reveal only, not morph interpolation.",
+  "operations": [
+    {
+      "op": "intersection",
+      "area": 20332.84744195015
+    },
+    {
+      "op": "union",
+      "area": 95109.01617077073
+    },
+    {
+      "op": "difference",
+      "area": 37388.08436443217
+    },
+    {
+      "op": "xor",
+      "area": 74776.16872882057
+    }
+  ],
+  "operands": [
+    {
+      "contours": [
+        {
+          "kind": "cubic",
+          "segments": [
+            [
+              [
+                919.07988777,
+                106.093240666
+              ],
+              [
+                951.858516537,
+                158.550012096
+              ],
+              [
+                916.162658617,
+                239.984108932
+              ],
+              [
+                839.350957594,
+                287.98138677
+              ]
+            ],
+            [
+              [
+                839.350957594,
+                287.98138677
+              ],
+              [
+                762.539256571,
+                335.978664607
+              ],
+              [
+                673.698740997,
+                332.363530765
+              ],
+              [
+                640.92011223,
+                279.906759334
+              ]
+            ],
+            [
+              [
+                640.92011223,
+                279.906759334
+              ],
+              [
+                608.141483463,
+                227.449987904
+              ],
+              [
+                643.837341383,
+                146.015891068
+              ],
+              [
+                720.649042406,
+                98.01861323
+              ]
+            ],
+            [
+              [
+                720.649042406,
+                98.01861323
+              ],
+              [
+                797.460743429,
+                50.021335393
+              ],
+              [
+                886.301259003,
+                53.636469235
+              ],
+              [
+                919.07988777,
+                106.093240666
+              ]
+            ]
+          ]
+        }
+      ],
+      "fill": [
+        37,
+        38,
+        33
+      ]
+    },
+    {
+      "contours": [
+        {
+          "kind": "cubic",
+          "segments": [
+            [
+              [
+                1081.07988777,
+                279.906759334
+              ],
+              [
+                1048.301259003,
+                332.363530765
+              ],
+              [
+                959.460743429,
+                335.978664607
+              ],
+              [
+                882.649042406,
+                287.98138677
+              ]
+            ],
+            [
+              [
+                882.649042406,
+                287.98138677
+              ],
+              [
+                805.837341383,
+                239.984108932
+              ],
+              [
+                770.141483463,
+                158.550012096
+              ],
+              [
+                802.92011223,
+                106.093240666
+              ]
+            ],
+            [
+              [
+                802.92011223,
+                106.093240666
+              ],
+              [
+                835.698740997,
+                53.636469235
+              ],
+              [
+                924.539256571,
+                50.021335393
+              ],
+              [
+                1001.350957594,
+                98.01861323
+              ]
+            ],
+            [
+              [
+                1001.350957594,
+                98.01861323
+              ],
+              [
+                1078.162658617,
+                146.015891068
+              ],
+              [
+                1113.858516537,
+                227.449987904
+              ],
+              [
+                1081.07988777,
+                279.906759334
+              ]
+            ]
+          ]
+        }
+      ],
+      "fill": [
+        37,
+        38,
+        33
+      ]
+    }
+  ],
+  "viewBox": [
+    0,
+    0,
+    1200,
+    400
+  ],
+  "dither": {
+    "method": "blue-noise",
+    "size": 16,
+    "seed": 217,
+    "pitch": 4.5,
+    "fill": 1
+  },
+  "timeline": {
+    "initialHold": 1.68,
+    "revealSeconds": 1.25,
+    "stageSeconds": 4,
+    "loopSeconds": 16
+  },
+  "svgSha256": "987b06d0444d5b04535ffeec799b04cb50aa47f7889dccf6698ae0c1257a49cc",
+  "reducedMotion": "Static intersection",
   "phasorReport": {
     "status": "exact",
     "guarantee": "structural-under-preconditions-not-browser-certified",
     "effects": [
       {
-        "target": "cut",
+        "target": "state-01",
+        "property": "opacity",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "sweep-01",
+        "property": "width",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "state-02",
+        "property": "opacity",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "sweep-02",
+        "property": "width",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "state-03",
+        "property": "opacity",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "sweep-03",
+        "property": "width",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "state-04",
+        "property": "opacity",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "sweep-04",
+        "property": "width",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "scanner",
         "property": "x1",
         "lowering": "native-smil-scalar",
         "rule": "structural-equivalence-candidate",
         "browserVerification": "not-run"
       },
       {
-        "target": "cut",
+        "target": "scanner",
         "property": "x2",
         "lowering": "native-smil-scalar",
         "rule": "structural-equivalence-candidate",
         "browserVerification": "not-run"
       },
       {
-        "target": "contact",
-        "property": "cx",
-        "lowering": "native-smil-scalar",
-        "rule": "structural-equivalence-candidate",
-        "browserVerification": "not-run"
-      },
-      {
-        "target": "contact",
-        "property": "cy",
+        "target": "scanner",
+        "property": "opacity",
         "lowering": "native-smil-scalar",
         "rule": "structural-equivalence-candidate",
         "browserVerification": "not-run"
       }
     ],
-    "bytes": 33761
+    "bytes": 41479
   },
   "sieveReport": {
     "strategy": "static",
     "objective": "balanced",
-    "width": 1200,
-    "height": 344,
-    "columns": 200,
-    "rows": 57,
-    "cells": 11400,
+    "width": 570,
+    "height": 310,
+    "columns": 126,
+    "rows": 68,
+    "cells": 8568,
     "intervals": 0,
-    "sampleCount": 11400,
+    "sampleCount": 8568,
     "durationMs": 0,
     "fps": 0,
-    "bytes": 20783,
-    "staticCells": 11400,
+    "bytes": 32097,
+    "staticCells": 8568,
     "dynamicCells": 0,
     "changedCells": 0,
     "loopSeamCells": 0,
@@ -59,7 +321,7 @@
     "tracks": 0,
     "paths": 1,
     "geometryCopies": 0,
-    "selectionScore": 20783,
+    "selectionScore": 32097,
     "candidateBytes": {},
     "candidateMetrics": {},
     "skippedCandidates": [],
