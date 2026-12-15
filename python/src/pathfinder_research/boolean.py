@@ -66,5 +66,5 @@ def _execute(request, executable, timeout, mode):
     return value
 
 def execute_svg(request: Mapping[str, Any], *, executable: str | os.PathLike[str], timeout: float = 15.0) -> dict[str, Any]:
-    """Run solid-fill SVG Boolean operations and return SVG plus geometry."""
+    """Run SVG Boolean operations; document=True enables CSS, stroke, clip and paint normalization."""
     return _execute(request, executable, timeout, "--svg")

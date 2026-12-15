@@ -154,16 +154,33 @@ export function createGeometryEngine(backend: GeometryBackend) {
     algebraicProject: (request: IsolationRequest) => invoke<AlgebraicResult>("algebraicProject", request),
   };
 }
-/** SVG solid-fill adapter: one SVG element per Boolean operand, in paint order. */
+/** SVG adapter. Document mode normalizes CSS, references, clipping, strokes and opaque gradients. */
 export interface SvgRequest {
   svg: string;
+  /** Opt in to viewport/CSS/appearance normalization. Defaults to the strict f64 adapter. */
+  document?: boolean;
+  /** Explicit base64-encoded font binaries for text outlining; never discovered from the host. */
+  fonts_base64?: readonly string[];
+  default_font_family?: string;
   operation: BooleanOperation;
   backend: "grid" | "curves";
   grid_size?: number;
   curve_tolerance?: number;
   epsilon?: number;
 }
-export interface SvgResult { svg: string; result: BooleanResult | CurveResult }
+type SvgPaintRegion<T> = T extends {fill: unknown} ? Omit<T, "fill"> & {fill: RGB | null; fill_paint?: string} : T;
+type SvgPaintEdge<T> = T extends {stroke: unknown} ? Omit<T, "stroke"> & {stroke: RGB | null; stroke_paint?: string} : T;
+type SvgGeometryResult<T extends BooleanResult | CurveResult> = T extends unknown ? Omit<T, "regions" | "edges" | "outline_chains"> & {
+  regions: SvgPaintRegion<T["regions"][number]>[];
+  edges: SvgPaintEdge<T["edges"][number]>[];
+  outline_chains: SvgPaintEdge<T["outline_chains"][number]>[];
+} : never;
+export interface SvgResult {
+  svg: string;
+  result: SvgGeometryResult<BooleanResult | CurveResult>;
+  /** SVG paint-server definitions keyed by the fill_paint/stroke_paint identifier. */
+  paint_definitions?: Record<string, string>;
+}
 export interface SvgBackend { svg_wasm(input: string): string }
 export function createSvgEngine(backend: SvgBackend): (request: SvgRequest) => SvgResult {
   if (typeof backend?.svg_wasm !== "function") throw new TypeError("Expected initialized Pathfinder SVG WASM module");

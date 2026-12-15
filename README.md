@@ -267,7 +267,7 @@ wasm-pack build --target nodejs --out-dir wasm/pkg --release
 
 ### SVG geometry
 
-Run SVG solid-fill Boolean operations directly through the CLI, Rust, WASM, TypeScript or Python. See [SVG geometry adapter](docs/SVG_ENGINE.md) for the supported SVG subset and examples.
+Run SVG Boolean operations through the CLI, Rust, WASM, TypeScript or Python. In addition to the strict f64 geometry adapter, document mode supports static CSS, internal references, nested viewports, stroke expansion, destructive clipping, opaque gradients and explicitly supplied font outlines. See [SVG geometry adapter](docs/SVG_ENGINE.md) for the compatibility profile, precision tradeoffs and examples.
 
 ### Boolean geometry
 

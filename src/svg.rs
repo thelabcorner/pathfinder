@@ -8,6 +8,9 @@ use roxmltree::{Document, Node};
 use serde::{Deserialize, Serialize};
 use std::fmt::Write;
 
+#[path = "svg_document.rs"]
+mod document;
+
 const NS: &str = "http://www.w3.org/2000/svg";
 const MAX_NODES: u32 = 4096;
 const MAX_SEGMENTS: usize = 2048;
@@ -431,6 +434,11 @@ pub enum Backend {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SvgRequest {
+    #[serde(default)]
+    pub document: bool,
+    #[serde(default)]
+    pub fonts_base64: Vec<String>,
+    pub default_font_family: Option<String>,
     pub svg: String,
     pub operation: Operation,
     pub backend: Backend,
@@ -442,12 +450,15 @@ pub struct SvgRequest {
 pub struct SvgResult {
     pub svg: String,
     pub result: serde_json::Value,
+    #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub paint_definitions: std::collections::BTreeMap<String, String>,
 }
 #[derive(Default)]
 struct Writer {
     body: String,
     bounds: Option<[f64; 4]>,
     outlined: bool,
+    paints: document::PaintRegistry,
 }
 impl Writer {
     fn p(&mut self, p: Point) -> String {
@@ -488,7 +499,14 @@ impl Writer {
     }
     fn emit(&mut self, d: &str, color: Option<[u8; 3]>, stroke: bool) {
         let paint = color
-            .map(|[r, g, b]| format!("#{r:02x}{g:02x}{b:02x}"))
+            .map(|rgb| {
+                if let Some(id) = self.paints.reference(rgb) {
+                    format!("url(#{id})")
+                } else {
+                    let [r, g, b] = rgb;
+                    format!("#{r:02x}{g:02x}{b:02x}")
+                }
+            })
             .unwrap_or_else(|| "none".into());
         if stroke {
             self.outlined = true;
@@ -513,8 +531,14 @@ impl Writer {
             r += 2.;
             b += 2.;
         }
+        let defs = self.paints.definitions().into_values().collect::<String>();
+        let defs = if defs.is_empty() {
+            String::new()
+        } else {
+            format!("<defs>{defs}</defs>\n")
+        };
         format!(
-            "<svg xmlns=\"{NS}\" viewBox=\"{x} {y} {} {}\">\n{}</svg>\n",
+            "<svg xmlns=\"{NS}\" viewBox=\"{x} {y} {} {}\">\n{defs}{}</svg>\n",
             (r - x).max(1e-9),
             (b - y).max(1e-9),
             self.body
@@ -522,9 +546,22 @@ impl Writer {
     }
 }
 pub fn execute(req: &SvgRequest) -> std::result::Result<SvgResult, String> {
-    let operands = import(&req.svg).map_err(str::to_owned)?;
-    let mut w = Writer::default();
-    let result = match req.backend {
+    let (operands, paints) = if req.document {
+        document::import_document(req)?
+    } else {
+        if !req.fonts_base64.is_empty() || req.default_font_family.is_some() {
+            return Err("font options require document mode".into());
+        }
+        (
+            import(&req.svg).map_err(str::to_owned)?,
+            document::PaintRegistry::default(),
+        )
+    };
+    let mut w = Writer {
+        paints,
+        ..Default::default()
+    };
+    let mut result = match req.backend {
         Backend::Grid => {
             if req.epsilon.is_some() {
                 return Err("epsilon belongs to the curve backend".into());
@@ -576,9 +613,12 @@ pub fn execute(req: &SvgRequest) -> std::result::Result<SvgResult, String> {
         }
     }
     .map_err(|e| e.to_string())?;
+    w.paints.rewrite_result(&mut result);
+    let paint_definitions = w.paints.definitions();
     Ok(SvgResult {
         svg: w.finish(),
         result,
+        paint_definitions,
     })
 }
 pub fn execute_json(input: &str) -> std::result::Result<String, String> {
