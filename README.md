@@ -5,11 +5,11 @@
   </picture>
 </p>
 
-An experimental reconstruction of the numerical behavior of Adobe Illustrator's Pathfinder, and an independently implemented geometry library for polygonal and cubic Boolean operations.
+An experimental reconstruction of the numerical behavior of Adobe Illustrator's Pathfinder, and an independently implemented geometry library for polygonal and cubic Boolean operations, with direct SVG document input and output.
 
 **996 live executions · 972 distinct fixtures.** The experiments record anchors, handles, contour hierarchy, winding, area and appearance before and after live Pathfinder effects are expanded in Illustrator 31.0.1 (build 8R). No Adobe source code was used.
 
-[Research](#research) · [Operations](#operations) · [Mathematics](#mathematics) · [Usage](#usage) · [Verification](#verification) · [MIT](LICENSE)
+[Research](#research) · [Operations](#operations) · [SVG](#svg-geometry) · [Mathematics](#mathematics) · [Usage](#usage) · [Verification](#verification) · [MIT](LICENSE)
 
 ## Operations
 
@@ -267,7 +267,61 @@ wasm-pack build --target nodejs --out-dir wasm/pkg --release
 
 ### SVG geometry
 
-Run SVG Boolean operations through the CLI, Rust, WASM, TypeScript or Python. In addition to the strict f64 geometry adapter, document mode supports static CSS, internal references, nested viewports, stroke expansion, destructive clipping, opaque gradients and explicitly supplied font outlines. See [SVG geometry adapter](docs/SVG_ENGINE.md) for the compatibility profile, precision tradeoffs and examples.
+Pathfinder accepts SVG XML directly and returns SVG output through Rust, the native CLI, WASM, TypeScript and Python. Both the integer-grid and experimental curve-native Boolean kernels are available. See the [complete SVG compatibility profile](docs/SVG_ENGINE.md).
+
+| Mode | Request options | Geometry and appearance |
+|---|---|---|
+| Strict | Default | Double-precision paths, primitives, compound contours, winding and solid fills |
+| Document | `document: true` | Static CSS, internal references, viewports, stroke expansion (including supported non-scaling strokes), destructive clipping, opaque gradients and supplied-font text outlines |
+| Retained appearance | `document: true, retain_appearance: true` | Preserves the normalized source scene, including patterns, partial opacity, masks, supported filters and embedded raster/SVG images, inside computed vector clipping geometry |
+
+Strict and document mode support all ten operation policies within their respective profiles. Retained appearance supports Union, Intersection, Minus Front, Minus Back and Exclude. Its Boolean geometry is geometric coverage, not pixel-alpha topology; images contribute transformed rectangular coverage and filter spill outside the selected set is clipped. No whole-document rasterization occurs.
+
+Direct SVG-to-SVG CLI (POSIX shell or cmd.exe):
+
+```sh
+pathfinder --svg-xml union curves 0.000001 < input.svg > output.svg
+pathfinder --svg-document union grid 0.001 < input.svg > output.svg
+pathfinder --svg-appearance intersection grid 0.001 < input.svg > output.svg
+```
+
+TypeScript / WASM, with an initialized Pathfinder WASM module:
+
+```ts
+import { createSvgEngine } from "./typescript/dist/index.js";
+
+const result = createSvgEngine(wasm)({
+  svg: inputSvg,
+  document: true,
+  retain_appearance: true,
+  operation: "intersection",
+  backend: "curves",
+  epsilon: 1e-6
+});
+
+console.log(result.svg);
+```
+
+Python, using the native executable:
+
+```python
+from pathfinder_research import execute_svg
+
+result = execute_svg({
+    "svg": input_svg,
+    "document": True,
+    "retain_appearance": True,
+    "operation": "intersection",
+    "backend": "grid",
+    "curve_tolerance": 0.001,
+}, executable="target/release/pathfinder")
+```
+
+For JSON requests on standard input, use `pathfinder --svg`. The Rust API is `svg::execute`; the WASM entry point is `svg_wasm`. The response contains SVG and backend geometry, with paint definitions or retained appearance semantics where applicable.
+
+**Implementation:** [SVG adapter and serialization](src/svg.rs) · [Document normalization, paints and appearance](src/svg_document.rs) · [Native CLI](src/bin/pathfinder.rs) · [TypeScript SDK](typescript/src/boolean.ts) · [Python SDK](python/src/pathfinder_research/boolean.py) · [SVG tests](tests/svg.rs) · [Document tests](tests/svg_document.rs) · [Cross-runtime parity](tools/svg-parity.mjs).
+
+**Limits:** document normalization uses f32 input coordinates before f64 geometry computation; the strict adapter retains f64 input. Full SVG 2 CSS and browser pixel equivalence are not certified. Non-scaling strokes in referenced definitions and use/marker combinations are restricted. External resources, scripts and animation are outside the supported profile. See [SVG engine documentation](docs/SVG_ENGINE.md) for exact semantics, budgets and unsupported features.
 
 ### Boolean geometry
 
@@ -349,7 +403,9 @@ The no-argument native CLI and analyze_wasm take a contact request containing a,
 
 | Check | Recorded result |
 |---|---:|
-| Native Windows x64 / Ubuntu WSL x64 | 27 tests each |
+| Native Windows x64 / Ubuntu WSL x64 (original geometry baseline) | 27 tests each |
+| Current SVG-expanded Windows Rust suite | 48 test functions passed; font fixture is conditional |
+| SVG CLI / WASM / TypeScript parity | 52 cases passed |
 | Original contact parity | 222 fixtures |
 | Grid Boolean parity | 203 fixtures |
 | Curve-native Boolean parity | 203 fixtures |
@@ -359,7 +415,7 @@ The no-argument native CLI and analyze_wasm take a contact request containing a,
 | Randomized rectangle identity checks | 4,000 |
 | Warning-denying Clippy / release WASM | Passed |
 
-The engineering tests do not add to the 996 live Illustrator observations. Windows and Linux suites passed separately; direct native-to-native parity and macOS verification remain outstanding. Hosted GitHub Actions activation requires workflow authorization.
+The engineering tests do not add to the 996 live Illustrator observations. The original Windows and Linux suites passed separately; the expanded SVG suite and parity results above were verified on Windows. Direct native-to-native parity, expanded Linux/macOS certification and browser appearance equivalence remain outstanding. Hosted GitHub Actions activation requires workflow authorization.
 
 ```sh
 cargo fmt --all -- --check
@@ -372,6 +428,7 @@ wasm-pack build --target nodejs --out-dir wasm/pkg --release
 node tools/parity.mjs
 node tools/boolean-parity.mjs
 node tools/geometry-parity.mjs
+node tools/svg-parity.mjs
 python -m pip install sympy==1.14.0
 python tools/verify-algebraic.py
 node tools/score.mjs --check
