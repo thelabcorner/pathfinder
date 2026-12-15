@@ -1,6 +1,6 @@
 import type {BooleanOperation, Cubic, Point} from "../../../typescript/src/index";
 export type {BooleanOperation,Cubic,Point};
-export type Shape={id:string;name:string;d:string;fill:string;stroke:string;strokeWidth:number;opacity:number;x:number;y:number;angle:number;sx:number;sy:number;hidden:boolean;locked:boolean;winding:"nonzero"|"evenodd"};
+export type Shape={id:string;name:string;d:string;fill:string;stroke:string;strokeWidth:number;opacity:number;x:number;y:number;angle:number;sx:number;sy:number;shear?:number;hidden:boolean;locked:boolean;winding:"nonzero"|"evenodd"};
 export type Scene={name:string;shapes:Shape[];source?:string};
 export type Settings={operation:BooleanOperation;backend:"grid"|"curves";profile:"strict"|"document"|"appearance";tolerance:number};
 export const operations: {id:BooleanOperation;name:string}[]=[{id:"union",name:"Unite"},{id:"difference",name:"Minus Front"},{id:"intersection",name:"Intersect"},{id:"xor",name:"Exclude"},{id:"divide",name:"Divide"},{id:"trim",name:"Trim"},{id:"merge",name:"Merge"},{id:"crop",name:"Crop"},{id:"outline",name:"Outline"},{id:"minusBack",name:"Minus Back"}];
@@ -8,7 +8,13 @@ export const uid=()=>crypto.randomUUID();
 export const rect=(x:number,y:number,w:number,h:number)=>`M${x} ${y}h${w}v${h}h${-w}Z`;
 export const ellipse=(x:number,y:number,rx:number,ry:number)=>`M${x-rx} ${y}a${rx} ${ry} 0 1 0 ${2*rx} 0a${rx} ${ry} 0 1 0 ${-2*rx} 0Z`;
 export const shape=(name:string,d:string,fill="#252528",extra:Partial<Shape>={}):Shape=>({id:uid(),name,d,fill,stroke:"none",strokeWidth:2,opacity:1,x:0,y:0,angle:0,sx:1,sy:1,hidden:false,locked:false,winding:"nonzero",...extra});
-export const transform=(s:Shape)=>`translate(${s.x} ${s.y}) rotate(${s.angle}) scale(${s.sx} ${s.sy})`;
+export const transform=(s:Shape)=>"translate("+s.x+" "+s.y+") rotate("+s.angle+")"+(s.shear?" skewX("+Math.atan(s.shear)*180/Math.PI+")":"")+" scale("+s.sx+" "+s.sy+")";
+export const shapeMatrix=(s:Shape)=>new DOMMatrix().translate(s.x,s.y).rotate(s.angle).multiply(new DOMMatrix([1,0,s.shear??0,1,0,0])).scale(s.sx,s.sy);
+export function affineParts(m:DOMMatrix):Pick<Shape,"x"|"y"|"angle"|"sx"|"sy"|"shear">|null{
+ const sx=Math.hypot(m.a,m.b),det=m.a*m.d-m.b*m.c,sy=det/sx,shear=(m.a*m.c+m.b*m.d)/(sx*sy);
+ if(![sx,sy,shear,m.e,m.f].every(Number.isFinite)||sx<.01-1e-10||sy<.01-1e-10||sx>100+1e-8||sy>100+1e-8||Math.abs(shear)>10000)return null;
+ return{x:m.e,y:m.f,angle:Math.atan2(m.b,m.a)*180/Math.PI,sx,sy,shear:Math.abs(shear)<1e-12?0:shear};
+}
 const esc=(s:string)=>s.replaceAll("&","&amp;").replaceAll('"',"&quot;").replaceAll("<","&lt;");
 export const pathXml=(s:Shape)=>`<path id="s-${s.id}" d="${esc(s.d)}" transform="${transform(s)}" fill="${esc(s.fill)}" stroke="${esc(s.stroke)}" stroke-width="${s.strokeWidth}" opacity="${s.opacity}" fill-rule="${s.winding}"/>`;
 export const svgDoc=(scene:Scene,ids?:string[])=>scene.source??`<svg xmlns="http://www.w3.org/2000/svg" width="800" height="560" viewBox="0 0 800 560">${scene.shapes.filter(s=>!s.hidden&&(!ids||ids.includes(s.id))).map(pathXml).join("")}</svg>`;
@@ -30,7 +36,7 @@ export function resultScene(svg:string,name:string):Scene {
  if(root.querySelector("defs")||root.querySelector("g")||root.querySelector("svg"))return {name,shapes:[],source:svg};
  const paths=Array.from(root.querySelectorAll("path"));
  if(!paths.length)return {name,shapes:[]};
- return {name,shapes:paths.map((p,i)=>shape("Region "+(i+1),p.getAttribute("d")??"",p.getAttribute("fill")??"none",{stroke:p.getAttribute("stroke")??"none",strokeWidth:Number(p.getAttribute("stroke-width")??2)}))};
+ return {name,shapes:paths.map((p,i)=>shape("Region "+(i+1),p.getAttribute("d")??"",p.getAttribute("fill")??"none",{stroke:p.getAttribute("stroke")??"none",strokeWidth:Number(p.getAttribute("stroke-width")??2),winding:p.getAttribute("fill-rule")==="evenodd"?"evenodd":"nonzero",opacity:Number(p.getAttribute("opacity")??1)}))};
 }
 export function svgView(svg:string):string {
  // Render in image context only. SVG scripts, document navigation and external subresources are disabled by the browser.

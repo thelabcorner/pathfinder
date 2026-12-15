@@ -23,6 +23,6 @@ export function useEngine(job:Job|null){
   return ()=>window.clearTimeout(debounce);
  },[job]);
  const busy=!!job&&state.completed!==job;
- const compatible=!!job&&state.completed?.kind===job.kind;
+ const compatible=!!job&&state.completed===job;
  return {...state,busy,result:compatible?state.result:null,error:busy?"":state.error};
 }
