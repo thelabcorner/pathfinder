@@ -11,6 +11,10 @@ An experimental reconstruction of the numerical behavior of Adobe Illustrator's 
 
 [Research](#research) · [Operations](#operations) · [SVG](#svg-geometry) · [Mathematics](#mathematics) · [Usage](#usage) · [Verification](#verification) · [MIT](LICENSE)
 
+## Interactive studio
+
+[Open Pathfinder Studio](https://thelabcorner.github.io/pathfinder/) — a browser-based vector geometry workbench with all ten Boolean operations, SVG appearance profiles, editable specimens and numerical laboratories powered by the Rust/WASM engine. [Studio source and build instructions](apps/studio/README.md).
+
 ## Operations
 
 The inferred numerical compatibility kernel and the two Boolean engines are separate contracts. The former approximates observed Illustrator contact behavior; the latter implement regularized geometric sets. Empty mathematical results are returned as empty, even where the measured Illustrator route retains input artwork.

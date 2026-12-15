@@ -1,0 +1,7 @@
+import type {BooleanOperation} from "./model";
+export function OperationIcon({op,size=22}:{op:BooleanOperation;size?:number}){
+ const a="M3 3H15V9H9V15H3Z", b="M15 9H21V21H9V15H15Z", c="M9 9H15V15H9Z";
+ return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.1" strokeLinejoin="round" aria-hidden="true">
+ {op==="union"?<path d="M3 3H15V9H21V21H9V15H3Z" fill="currentColor"/>:op==="difference"?<><path d={a} fill="currentColor"/><rect x="9" y="9" width="12" height="12" opacity=".35"/></>:op==="intersection"?<><rect x="3" y="3" width="12" height="12" opacity=".45"/><rect x="9" y="9" width="12" height="12" opacity=".45"/><path d={c} fill="currentColor"/></>:op==="xor"?<path d={a+" "+b} fill="currentColor"/>:op==="divide"?<><path d={a} fill="currentColor" opacity=".65"/><path d={c} fill="currentColor" opacity=".3"/><path d={b} fill="currentColor"/></>:op==="trim"?<><path d={a} fill="currentColor" opacity=".45"/><rect x="9" y="9" width="12" height="12" fill="currentColor"/></>:op==="merge"?<><path d="M3 3H15V9H21V21H9V15H3Z" fill="currentColor" opacity=".8"/><path d="M9 15V9H15" strokeDasharray="2 2"/></>:op==="crop"?<><rect x="9" y="9" width="12" height="12" opacity=".45"/><path d={c} fill="currentColor"/></>:op==="outline"?<><rect x="3" y="3" width="12" height="12"/><rect x="9" y="9" width="12" height="12"/></>:<><rect x="3" y="3" width="12" height="12" opacity=".35"/><path d={b} fill="currentColor"/></>}
+ </svg>;
+}
