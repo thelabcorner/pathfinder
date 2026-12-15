@@ -1,5 +1,5 @@
 {
-  "svgSha256": "d850a21a6c310fb6fcc3b7d1991da5e07baa90a851ce8792686f76a7b19f0df3",
+  "svgSha256": "f3c46f94ef7f613567ed5d648f02c147f2b58df6acc2aae280d37ea86b052692",
   "browser": "Chromium 158.0.8127.108",
   "viewport": [
     1200,
@@ -10,16 +10,31 @@
       "pathfinder",
       "Curve geometry. Boolean topology."
     ],
-    "areaConservation": true,
-    "cutAndSplit": true,
-    "cohortDissolution": true,
-    "reassembly": true,
-    "sampledFrames": 8,
-    "distinctFrames": 6,
+    "sampledFrames": 10,
+    "distinctFrames": 10,
     "pixelIdenticalLoopSeam": true,
     "inlineReducedMotion": true,
     "imageModePlayback": true,
     "reducedMotionPictureSource": true,
     "noPageErrors": true
+  },
+  "geometryDiagnostics": {
+    "method": "World-space triangle clipping against complementary half-spaces, projected planar section fill, rigid transforms and depth-tested surface grains",
+    "plane": {
+      "normal": [
+        0.7071067811865475,
+        -0.7071067811865475,
+        0
+      ],
+      "offset": -10
+    },
+    "cropY": -52,
+    "rotationDegrees": -360,
+    "lowerIndependentYawDegrees": 29.79380534680281,
+    "projection": "orthographic",
+    "maxVisibleCapPixels": 801,
+    "oddScanlineRows": 2,
+    "maxParticles": 4200,
+    "exactSampleSeam": true
   }
 }

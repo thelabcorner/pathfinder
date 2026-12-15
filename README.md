@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="assets/pathfinder-still.svg">
-    <img src="assets/pathfinder.svg" alt="Pathfinder. The Statue of Liberty splits diagonally, separates into two Boolean regions, dissolves into blue-noise stipple and reassembles." width="100%">
+    <img src="assets/pathfinder.svg" alt="Pathfinder. The Statue of Liberty rotates in three dimensions, splits along an oblique plane, dissolves into spatially dispersed grains and reassembles." width="100%">
   </picture>
 </p>
 
@@ -61,25 +61,37 @@ For control points P0 through P3, the Bernstein representation is
 
 ![Cubic Bernstein polynomial](assets/math/bernstein.svg)
 
+Code: [Evaluation (`evaluate`, De Casteljau)](src/lib.rs#L73-L84).
+
 Define the second differences:
 
 ![Second differences of four cubic controls](assets/math/second-difference.svg)
+
+Code: [Second-difference computation (`depth`)](src/lib.rs#L49-L71).
 
 The maximum infinity-norm second derivative is six times the maximum second-difference norm M. On an interval of width h the linear interpolant L satisfies
 
 ![Global infinity-norm interpolation error bound](assets/math/bound.svg)
 
+Code: [Dyadic bound and linearization (`flat_depth`)](src/boolean.rs#L189-L207).
+
 The observed default-precision transition lies between 0.037840 and 0.037843 pt in M. At nominal precision p microns, an upward-quantized threshold is a candidate model:
 
 ![Candidate quantum and precision threshold](assets/math/precision.svg)
 
+Code: [Candidate precision threshold (`threshold`)](src/lib.rs#L43-L48).
+
 ![Sufficient uniform dyadic subdivision depth](assets/math/depth.svg)
+
+Code: [Subdivision depth (`depth`)](src/lib.rs#L49-L71).
 
 For M = 0 the sufficient depth is zero. A sufficient bound need not yield the smallest tessellation that meets the actual error. Canonical line cubics require special treatment because their locus is straight but their parameterization is nonlinear.
 
 For a power-basis cubic a + bt + ct² + dt³, uniform sampling can use forward differences:
 
 ![First, second and third forward differences](assets/math/forward-difference.svg)
+
+Code: [Reference recurrence](tools/equation-references.mjs) · [Production sampler (De Casteljau instead)](src/lib.rs#L73-L90).
 
 Repeated additions advance the sample and differences in order. This is an alternative computational mechanism, not evidence that Illustrator uses it.
 
@@ -89,13 +101,19 @@ Given chords p + su and r + tv, transverse contact parameters follow from cross 
 
 ![Chord intersection parameters](assets/math/chord-contact.svg)
 
+Code: [Chord intersection (`intersections`)](src/lib.rs#L132-L203).
+
 Interpolating the original dyadic parameter addresses gives a candidate contact. The two input approximation bounds give a bound on the original-curve residual:
 
 ![Sum of input chord approximation bounds limits residual](assets/math/contact-residual.svg)
 
+Code: [Original-curve residual measurement](src/lib.rs#L180-L193).
+
 Residual is not distance to a true intersection. For A(t) - B(u) = 0, the Jacobian becomes ill-conditioned when tangents approach parallelism:
 
 ![Contact Jacobian and determinant magnitude](assets/math/conditioning.svg)
+
+Code: [Newton comparison and tangent-angle check (`refine`)](tools/study-numerics.mjs#L22-L36).
 
 Newton refinement can improve mathematical accuracy while worsening compatibility with Illustrator's measured chord locations. The 50 matched curve/curve contacts are conditional on association with isolated output anchors and successful local refinement, not a test of complete root discovery.
 
@@ -103,9 +121,13 @@ Following De Casteljau subdivision, translate the contact-adjacent handle by the
 
 ![Tangent-preserving handle correction](assets/math/handle.svg)
 
+Code: [Tangent-preserving reconstruction (`reconstruct`)](src/lib.rs#L205-L238).
+
 For endpoint corrections at both ends, the Bernstein weights form a convex combination of the endpoint displacements. The entire cubic satisfies
 
 ![Maximum reconstructed curve displacement bounded by the maximum endpoint correction](assets/math/correction-bound.svg)
+
+Code: [Both endpoint corrections (`reconstruct`)](src/lib.rs#L205-L238).
 
 Endpoint derivatives are preserved, not the entire original locus or curvature. The 200-handle comparison uses observed anchor positions and tests reconstruction conditional on the contact.
 
@@ -115,9 +137,13 @@ Each open face carries a winding vector indexed by operand. Across a directed ed
 
 ![Winding propagation and membership](assets/math/winding.svg)
 
+Code: [Tagged winding vectors and membership](src/curves.rs#L90-L143) · [Independent winding oracle](research/studies/orthogonal_oracle.py#L38-L47).
+
 For a planar embedded graph with C connected components and the unbounded face included,
 
 ![Euler characteristic](assets/math/euler.svg)
+
+Code: [Euler reference check (graph fixture)](tools/equation-references.mjs) · [Sweep topology construction](src/curves.rs#L308-L454) (not a runtime Euler certificate).
 
 Select open faces and extract boundaries between retained and non-retained regions. Divide distinguishes full membership masks; Trim and Crop distinguish visible ownership; Merge coalesces equal RGB regions. A hole contributes to its compound operand's winding, not a separate paint object. Outline selects edges rather than faces. The [exact finite-cell oracle](research/studies/orthogonal_oracle.py) evaluates these policies independently of the floating curve solver.
 
@@ -125,13 +151,19 @@ Green's theorem gives signed area directly from closed cubic power-basis coeffic
 
 ![Green integral for cubic signed area](assets/math/green-area.svg)
 
+Code: [Independent cubic Green integral (`cubicArea`)](tools/study-numerics.mjs#L110-L115) · [Runtime local-origin area](src/curves.rs#L283-L296).
+
 The captured coordinate convention gives the opposite sign. A local origin reduces cancellation. Algebraic area is not generally filled area for self-intersecting contours. Regularized sets obey
 
 ![Area identities for union, intersection and symmetric difference](assets/math/area-identities.svg)
 
+Code: [Randomized set identities](tests/boolean.rs#L186-L212) · [Curved area identity verification](tools/verify-boolean.py#L158-L161).
+
 The grid backend returns exact integer twice-area as a decimal string. For grid size g in points:
 
 ![Grid shoelace area and conversion to document units](assets/math/grid-area.svg)
+
+Code: [Integer shoelace (`area2`)](src/boolean.rs#L351-L356) · [Grid region emission](src/boolean.rs#L548-L569).
 
 Exact output area arithmetic does not establish exact unquantized topology; constructed intersections can be snapped.
 
@@ -141,15 +173,23 @@ Eliminate u from the paired cubic equations using a Sylvester determinant over e
 
 ![Resultant eliminating the second curve parameter](assets/math/resultant.svg)
 
+Code: [Exact polynomial Sylvester determinant (`resultant`)](src/algebraic.rs#L119-L153) · [Independent CAS validation](tools/verify-algebraic.py).
+
 Square-free reduction and Sturm sequences count distinct real roots:
 
 ![Square-free polynomial and Sturm recurrence](assets/math/sturm.svg)
 
+Code: [Square-free reduction and Sturm recurrence (`sturm`)](src/algebraic.rs#L163-L184).
+
 ![Exact half-open interval root count](assets/math/root-count.svg)
+
+Code: [Sign variation and dyadic root cells](src/algebraic.rs#L185-L245).
 
 A root at the left domain boundary is represented separately. Projection roots can have complex partners or partners outside the other parameter domain. Exact dyadic Bernstein hulls filter candidate pairs. For the left half of a cubic, multiply the control points by eight to retain integer arithmetic:
 
 ![Exact scaled De Casteljau subdivision](assets/math/dyadic-hull.svg)
+
+Code: [Exact scaled subdivision (`halves`)](src/geometry.rs#L301-L321) · [Root-cell control hull](src/algebraic.rs#L246-L259).
 
 At depth 24 and absolute integer coordinates at most one million, scaled controls fit signed i128. Disjoint hulls exclude real intersections; surviving boxes alone do not establish existence.
 
@@ -157,9 +197,13 @@ Precondition the function A - B using the sign-adjusted adjugate of its midpoint
 
 ![Opposite-face sign inequalities for existence](assets/math/miranda.svg)
 
+Code: [Exact Bernstein face-sign checks (`certify`)](src/algebraic.rs#L260-L309).
+
 Strict lower-face inequalities respect the half-open Sturm cells. For uniqueness, derivative Bernstein controls bound the transformed Jacobian G throughout the rectangle:
 
 ![Strict positive diagonal dominance of the transformed Jacobian](assets/math/jacobian.svg)
+
+Code: [Diagonal-dominance certificate (`certify`)](src/algebraic.rs#L260-L309).
 
 The average Jacobian along any segment between two parameter points inherits strict diagonal dominance and is nonsingular. Consequently two distinct points cannot have equal function values. Together the tests certify exactly one real intersection in an accepted pair. Other pairs remain unresolved; zero resultants, singular contacts and common components are not silently converted to point intersections.
 
@@ -173,9 +217,13 @@ Stroke dash admission uses the control polygon length as an upper bound on cubic
 
 ![Cubic arc length bounded by control polygon length](assets/math/stroke-length.svg)
 
+Code: [Dash admission and control polygon length](src/geometry.rs#L101-L149).
+
 For a straight centerline of length L and width w, ideal cap areas are
 
 ![Analytic butt, square and round cap areas](assets/math/stroke-cap.svg)
+
+Code: [Analytic cap-area regression tests](tests/geometry.rs#L83-L115).
 
 The stroke fitter's tolerance is not a global certified Hausdorff bound; upstream round arcs have a separate approximation tolerance. Raw outlines can self-overlap, so nonzero regularization is explicit.
 
@@ -187,9 +235,13 @@ A staged representation is plausible because binary32 coordinate spacing increas
 
 ![Binary32 spacing as a function of normal exponent](assets/math/binary32.svg)
 
+Code: [Binary32 reference spacing check](tools/equation-references.mjs) · [Rounding-order study](tools/study-numerics.mjs#L94-L108).
+
 The retrospective sign-dependent hypothesis is
 
 ![Negative coordinates round upward; nonnegative coordinates round to nearest with ties toward positive infinity](assets/math/materialization.svg)
+
+Code: [Competing quantizers (research only)](tools/study-materialization.mjs#L11-L17).
 
 | Family | Nearest | Sign-dependent |
 |---|---:|---:|
@@ -329,13 +381,15 @@ The [three-platform CI template](ci/github-actions.yml) contains these checks. T
 
 ## Artwork and equation sources
 
-The header reuses the original [SIEVE Liberty study](https://github.com/thelabcorner/SIEVE), derived from **Statue of Liberty 3D Scan** by metron3d ([source](https://doi.org/10.5281/zenodo.10355435), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Adaptations: orthographic projection and lighting by SIEVE, cropping, vector-grid Boolean intersection, tonal terraces and animated disintegration by Pathfinder. The reproducible sample field is in [liberty-field.json](assets/liberty-field.json).
+The header reuses the original [SIEVE Liberty study](https://github.com/thelabcorner/SIEVE), derived from **Statue of Liberty 3D Scan** by metron3d ([source](https://doi.org/10.5281/zenodo.10355435), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Adaptations: display-resolution mesh clustering, world-space triangle clipping, planar section shading, rigid-body transforms, depth-tested projection and spatial grain dissolution.
 
-The two halves are computed by Pathfinder's grid engine as complementary half-plane intersections of the sampled silhouette.
+The mesh surface S is clipped by complementary oblique half-spaces before projection. The pieces rotate independently during a complete 360-degree orbit. Exposed cut faces use the projected plane-intersection segments. This is an offline visualization renderer, not a certified watertight solid Boolean algorithm or an invocation of the 2D Pathfinder kernel.
 
-![Complementary 45-degree half-plane intersections conserve area](assets/math/fracture.svg)
+![Complementary 45-degree mesh-space half-spaces](assets/math/fracture.svg)
 
-[PHASOR](https://github.com/thelabcorner/Phasor) compiles root-timeline motion into native SVG animation; SIEVE supplies deterministic blue-noise ranks. A separate static SVG provides the reduced-motion picture source. Build with node tools/build-hero.mjs after compiling the release binary and sibling compilers. Verify with node tools/verify-hero.mjs. [Provenance](assets/hero-provenance.json) and [browser evidence](assets/hero-browser-verification.json) accompany the asset.
+Code: [Mesh-space clipping and fracture construction](tools/liberty-fracture.mjs#L65-L85) · [3D projection and cross-section renderer](tools/liberty-fracture.mjs#L97-L169).
+
+[SIEVE](https://github.com/thelabcorner/SIEVE) encodes the sampled, depth-tested 3D lighting field into native SVG motion with deterministic blue-noise ranks. The header is an SVG image, not a live interactive 3D engine. A separate static SVG provides the reduced-motion picture source. Rebuild with node tools/build-hero.mjs after building SIEVE and placing the original GLB in its cache (or setting LIBERTY_GLB). The source hash is recorded in [provenance](assets/hero-provenance.json); [browser evidence](assets/hero-browser-verification.json) verifies the sampled loop.
 
 All displayed equations are standalone SVGs generated by LaTeX and dvisvgm, with matching TeX sources in [assets/math](assets/math/). Rebuild with `python tools/render-equations.py` and validate links and path-only equation artwork with `python tools/verify-readme.py`. No external equation service is required.
 

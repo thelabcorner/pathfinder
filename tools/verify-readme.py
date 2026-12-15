@@ -10,6 +10,21 @@ equations = re.findall(r"!\[[^\]]+\]\(assets/math/([a-z0-9-]+)\.svg\)", readme)
 assert len(equations) == len(set(equations)), "duplicate equation references"
 assert set(equations) == {p.stem for p in math.glob("*.tex")}, "missing TeX equation reference"
 assert set(equations) == {p.stem for p in math.glob("*.svg")}, "missing SVG equation reference"
+for m in re.finditer(r"!\[[^\]]+\]\(assets/math/([a-z0-9-]+)\.svg\)\n\n([^\n]+)", readme):
+    name, line = m.groups()
+    assert line.startswith("Code: "), (name, "missing adjacent code links")
+    links = re.findall(r"\]\(([^)\s]+)\)", line)
+    assert links, name
+    for url in links:
+        path, _, fragment = url.partition("#")
+        source = root / path
+        assert source.is_file() and source.suffix in {".rs", ".py", ".mjs", ".ts"}, (name, url)
+        if fragment:
+            match = re.fullmatch(r"L(\d+)(?:-L(\d+))?", fragment)
+            assert match, (name, url)
+            lo, hi = int(match[1]), int(match[2] or match[1])
+            assert 1 <= lo <= hi <= len(source.read_text(encoding="utf-8").splitlines()), (name, url)
+assert len(re.findall(r"!\[[^\]]+\]\(assets/math/[a-z0-9-]+\.svg\)\n\nCode: ", readme)) == len(equations)
 for name in equations:
     source = math / f"{name}.tex"
     assert source.read_text(encoding="utf-8").strip()

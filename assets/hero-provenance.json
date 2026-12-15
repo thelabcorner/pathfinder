@@ -1,501 +1,296 @@
 {
-  "phasor": "00c45d604b15c9178000f2b9d264e4b5a2deba2d",
-  "sieve": "15ce4ab6d9b5021e63f156a1c1683f36158a179f",
-  "durationMs": 16000,
   "source": "Statue of Liberty 3D Scan, metron3d, CC BY 4.0, https://doi.org/10.5281/zenodo.10355435",
-  "meshSha256": "1aa3bf4b8acd467f94dae4bbdaf76adf2dcc4f63072c2c88f528cd705f869115",
-  "fieldSha256": "d1fcea18603ff2c5e565a8db59e37281c3084b593918d11dee42d8024b503fb1",
+  "mesh": {
+    "sourceSha256": "1aa3bf4b8acd467f94dae4bbdaf76adf2dcc4f63072c2c88f528cd705f869115",
+    "inputTriangles": 1035539,
+    "lodTriangles": 295065,
+    "clippedTriangles": [
+      61234,
+      87552
+    ],
+    "cutSegments": 645,
+    "bottomSegments": [
+      0,
+      1343
+    ],
+    "voxelSize": 0.52,
+    "particles": 4200
+  },
+  "geometry": {
+    "method": "World-space triangle clipping against complementary half-spaces, projected planar section fill, rigid transforms and depth-tested surface grains",
+    "plane": {
+      "normal": [
+        0.7071067811865475,
+        -0.7071067811865475,
+        0
+      ],
+      "offset": -10
+    },
+    "cropY": -52,
+    "rotationDegrees": -360,
+    "lowerIndependentYawDegrees": 29.79380534680281,
+    "projection": "orthographic",
+    "maxVisibleCapPixels": 801,
+    "oddScanlineRows": 2,
+    "maxParticles": 4200,
+    "exactSampleSeam": true
+  },
+  "timeline": {
+    "durationMs": 16000,
+    "fps": 16,
+    "splitSeconds": [
+      1.45,
+      3.1
+    ],
+    "dissolveSeconds": [
+      4.1,
+      7.7
+    ],
+    "reformSeconds": [
+      8.7,
+      11.45
+    ],
+    "rejoinSeconds": [
+      12.1,
+      14.2
+    ]
+  },
+  "sieve": "15ce4ab6d9b5021e63f156a1c1683f36158a179f",
+  "sieveReport": {
+    "strategy": "hybrid",
+    "objective": "playback",
+    "width": 232,
+    "height": 194,
+    "columns": 232,
+    "rows": 194,
+    "cells": 45008,
+    "intervals": 256,
+    "sampleCount": 11567056,
+    "durationMs": 16000,
+    "fps": 16,
+    "bytes": 3718839,
+    "staticCells": 33537,
+    "dynamicCells": 11471,
+    "changedCells": 128808,
+    "loopSeamCells": 0,
+    "cohorts": 0,
+    "tracks": 517,
+    "paths": 518,
+    "geometryCopies": 131284,
+    "selectionScore": 5836471,
+    "candidateBytes": {
+      "hybrid": 3718839
+    },
+    "candidateMetrics": {
+      "hybrid": {
+        "bytes": 3718839,
+        "tracks": 517,
+        "paths": 518,
+        "geometryCopies": 131284,
+        "score": 5836471,
+        "peakVisibleTracks": 9
+      }
+    },
+    "skippedCandidates": [],
+    "skipReasons": {},
+    "frameError": "zero at sampled grid states",
+    "continuousError": "not certified"
+  },
   "viewBox": [
     0,
     0,
     1200,
     400
   ],
-  "geometry": {
-    "method": "Exact integer grid Boolean intersection of scanline silhouette with complementary half-planes",
-    "cut": "x+y=206",
-    "occupiedCells": 4872,
-    "halfArea2": [
-      "3746",
-      "5998"
-    ]
-  },
-  "dither": {
-    "method": "blue-noise",
-    "size": 32,
-    "seed": 217,
-    "cohortSeed": 721,
-    "pitch": 1,
-    "cohorts": 16
-  },
-  "timeline": {
-    "split": [
-      2.15,
-      3.65
-    ],
-    "dissolve": [
-      4.1,
-      8.75
-    ],
-    "reform": [
-      9.1,
-      11.65
-    ],
-    "rejoin": [
-      11.8,
-      13.8
-    ]
-  },
-  "svgSha256": "d850a21a6c310fb6fcc3b7d1991da5e07baa90a851ce8792686f76a7b19f0df3",
-  "stillSha256": "8e190396175711d4fd52f8e46237b4b7f054747446dafa6faf84ec9675937f0e",
-  "reducedMotion": "Intact Liberty, static picture source",
-  "phasorReport": {
-    "status": "exact",
-    "guarantee": "structural-under-preconditions-not-browser-certified",
-    "effects": [
-      {
-        "target": "upper",
-        "property": "x",
-        "lowering": "native-smil-scalar",
-        "rule": "structural-equivalence-candidate",
-        "browserVerification": "not-run"
-      },
-      {
-        "target": "upper",
-        "property": "y",
-        "lowering": "native-smil-scalar",
-        "rule": "structural-equivalence-candidate",
-        "browserVerification": "not-run"
-      },
-      {
-        "target": "lower",
-        "property": "x",
-        "lowering": "native-smil-scalar",
-        "rule": "structural-equivalence-candidate",
-        "browserVerification": "not-run"
-      },
-      {
-        "target": "lower",
-        "property": "y",
-        "lowering": "native-smil-scalar",
-        "rule": "structural-equivalence-candidate",
-        "browserVerification": "not-run"
-      },
-      {
-        "target": "lower-dots",
-        "property": "x",
-        "lowering": "native-smil-scalar",
-        "rule": "structural-equivalence-candidate",
-        "browserVerification": "not-run"
-      },
-      {
-        "target": "lower-dots",
-        "property": "y",
-        "lowering": "native-smil-scalar",
-        "rule": "structural-equivalence-candidate",
-        "browserVerification": "not-run"
-      },
-      {
-        "target": "lower-surface",
-        "property": "opacity",
-        "lowering": "native-smil-scalar",
-        "rule": "structural-equivalence-candidate",
-        "browserVerification": "not-run"
-      },
-      {
-        "target": "lower-detail",
-        "property": "opacity",
-        "lowering": "native-smil-scalar",
-        "rule": "structural-equivalence-candidate",
-        "browserVerification": "not-run"
-      },
-      {
-        "target": "cut",
-        "property": "opacity",
-        "lowering": "native-smil-scalar",
-        "rule": "structural-equivalence-candidate",
-        "browserVerification": "not-run"
-      },
-      {
-        "target": "cut",
-        "property": "x2",
-        "lowering": "native-smil-scalar",
-        "rule": "structural-equivalence-candidate",
-        "browserVerification": "not-run"
-      },
-      {
-        "target": "cut",
-        "property": "y2",
-        "lowering": "native-smil-scalar",
-        "rule": "structural-equivalence-candidate",
-        "browserVerification": "not-run"
-      },
-      {
-        "target": "grain-0",
-        "property": "x",
-        "lowering": "native-smil-scalar",
-        "rule": "structural-equivalence-candidate",
-        "browserVerification": "not-run"
-      },
-      {
-        "target": "grain-0",
-        "property": "y",
-        "lowering": "native-smil-scalar",
-        "rule": "structural-equivalence-candidate",
-        "browserVerification": "not-run"
-      },
-      {
-        "target": "grain-0",
-        "property": "opacity",
-        "lowering": "native-smil-scalar",
-        "rule": "structural-equivalence-candidate",
-        "browserVerification": "not-run"
-      },
-      {
-        "target": "grain-1",
-        "property": "x",
-        "lowering": "native-smil-scalar",
-        "rule": "structural-equivalence-candidate",
-        "browserVerification": "not-run"
-      },
-      {
-        "target": "grain-1",
-        "property": "y",
-        "lowering": "native-smil-scalar",
-        "rule": "structural-equivalence-candidate",
-        "browserVerification": "not-run"
-      },
-      {
-        "target": "grain-1",
-        "property": "opacity",
-        "lowering": "native-smil-scalar",
-        "rule": "structural-equivalence-candidate",
-        "browserVerification": "not-run"
-      },
-      {
-        "target": "grain-2",
-        "property": "x",
-        "lowering": "native-smil-scalar",
-        "rule": "structural-equivalence-candidate",
-        "browserVerification": "not-run"
-      },
-      {
-        "target": "grain-2",
-        "property": "y",
-        "lowering": "native-smil-scalar",
-        "rule": "structural-equivalence-candidate",
-        "browserVerification": "not-run"
-      },
-      {
-        "target": "grain-2",
-        "property": "opacity",
-        "lowering": "native-smil-scalar",
-        "rule": "structural-equivalence-candidate",
-        "browserVerification": "not-run"
-      },
-      {
-        "target": "grain-3",
-        "property": "x",
-        "lowering": "native-smil-scalar",
-        "rule": "structural-equivalence-candidate",
-        "browserVerification": "not-run"
-      },
-      {
-        "target": "grain-3",
-        "property": "y",
-        "lowering": "native-smil-scalar",
-        "rule": "structural-equivalence-candidate",
-        "browserVerification": "not-run"
-      },
-      {
-        "target": "grain-3",
-        "property": "opacity",
-        "lowering": "native-smil-scalar",
-        "rule": "structural-equivalence-candidate",
-        "browserVerification": "not-run"
-      },
-      {
-        "target": "grain-4",
-        "property": "x",
-        "lowering": "native-smil-scalar",
-        "rule": "structural-equivalence-candidate",
-        "browserVerification": "not-run"
-      },
-      {
-        "target": "grain-4",
-        "property": "y",
-        "lowering": "native-smil-scalar",
-        "rule": "structural-equivalence-candidate",
-        "browserVerification": "not-run"
-      },
-      {
-        "target": "grain-4",
-        "property": "opacity",
-        "lowering": "native-smil-scalar",
-        "rule": "structural-equivalence-candidate",
-        "browserVerification": "not-run"
-      },
-      {
-        "target": "grain-5",
-        "property": "x",
-        "lowering": "native-smil-scalar",
-        "rule": "structural-equivalence-candidate",
-        "browserVerification": "not-run"
-      },
-      {
-        "target": "grain-5",
-        "property": "y",
-        "lowering": "native-smil-scalar",
-        "rule": "structural-equivalence-candidate",
-        "browserVerification": "not-run"
-      },
-      {
-        "target": "grain-5",
-        "property": "opacity",
-        "lowering": "native-smil-scalar",
-        "rule": "structural-equivalence-candidate",
-        "browserVerification": "not-run"
-      },
-      {
-        "target": "grain-6",
-        "property": "x",
-        "lowering": "native-smil-scalar",
-        "rule": "structural-equivalence-candidate",
-        "browserVerification": "not-run"
-      },
-      {
-        "target": "grain-6",
-        "property": "y",
-        "lowering": "native-smil-scalar",
-        "rule": "structural-equivalence-candidate",
-        "browserVerification": "not-run"
-      },
-      {
-        "target": "grain-6",
-        "property": "opacity",
-        "lowering": "native-smil-scalar",
-        "rule": "structural-equivalence-candidate",
-        "browserVerification": "not-run"
-      },
-      {
-        "target": "grain-7",
-        "property": "x",
-        "lowering": "native-smil-scalar",
-        "rule": "structural-equivalence-candidate",
-        "browserVerification": "not-run"
-      },
-      {
-        "target": "grain-7",
-        "property": "y",
-        "lowering": "native-smil-scalar",
-        "rule": "structural-equivalence-candidate",
-        "browserVerification": "not-run"
-      },
-      {
-        "target": "grain-7",
-        "property": "opacity",
-        "lowering": "native-smil-scalar",
-        "rule": "structural-equivalence-candidate",
-        "browserVerification": "not-run"
-      },
-      {
-        "target": "grain-8",
-        "property": "x",
-        "lowering": "native-smil-scalar",
-        "rule": "structural-equivalence-candidate",
-        "browserVerification": "not-run"
-      },
-      {
-        "target": "grain-8",
-        "property": "y",
-        "lowering": "native-smil-scalar",
-        "rule": "structural-equivalence-candidate",
-        "browserVerification": "not-run"
-      },
-      {
-        "target": "grain-8",
-        "property": "opacity",
-        "lowering": "native-smil-scalar",
-        "rule": "structural-equivalence-candidate",
-        "browserVerification": "not-run"
-      },
-      {
-        "target": "grain-9",
-        "property": "x",
-        "lowering": "native-smil-scalar",
-        "rule": "structural-equivalence-candidate",
-        "browserVerification": "not-run"
-      },
-      {
-        "target": "grain-9",
-        "property": "y",
-        "lowering": "native-smil-scalar",
-        "rule": "structural-equivalence-candidate",
-        "browserVerification": "not-run"
-      },
-      {
-        "target": "grain-9",
-        "property": "opacity",
-        "lowering": "native-smil-scalar",
-        "rule": "structural-equivalence-candidate",
-        "browserVerification": "not-run"
-      },
-      {
-        "target": "grain-10",
-        "property": "x",
-        "lowering": "native-smil-scalar",
-        "rule": "structural-equivalence-candidate",
-        "browserVerification": "not-run"
-      },
-      {
-        "target": "grain-10",
-        "property": "y",
-        "lowering": "native-smil-scalar",
-        "rule": "structural-equivalence-candidate",
-        "browserVerification": "not-run"
-      },
-      {
-        "target": "grain-10",
-        "property": "opacity",
-        "lowering": "native-smil-scalar",
-        "rule": "structural-equivalence-candidate",
-        "browserVerification": "not-run"
-      },
-      {
-        "target": "grain-11",
-        "property": "x",
-        "lowering": "native-smil-scalar",
-        "rule": "structural-equivalence-candidate",
-        "browserVerification": "not-run"
-      },
-      {
-        "target": "grain-11",
-        "property": "y",
-        "lowering": "native-smil-scalar",
-        "rule": "structural-equivalence-candidate",
-        "browserVerification": "not-run"
-      },
-      {
-        "target": "grain-11",
-        "property": "opacity",
-        "lowering": "native-smil-scalar",
-        "rule": "structural-equivalence-candidate",
-        "browserVerification": "not-run"
-      },
-      {
-        "target": "grain-12",
-        "property": "x",
-        "lowering": "native-smil-scalar",
-        "rule": "structural-equivalence-candidate",
-        "browserVerification": "not-run"
-      },
-      {
-        "target": "grain-12",
-        "property": "y",
-        "lowering": "native-smil-scalar",
-        "rule": "structural-equivalence-candidate",
-        "browserVerification": "not-run"
-      },
-      {
-        "target": "grain-12",
-        "property": "opacity",
-        "lowering": "native-smil-scalar",
-        "rule": "structural-equivalence-candidate",
-        "browserVerification": "not-run"
-      },
-      {
-        "target": "grain-13",
-        "property": "x",
-        "lowering": "native-smil-scalar",
-        "rule": "structural-equivalence-candidate",
-        "browserVerification": "not-run"
-      },
-      {
-        "target": "grain-13",
-        "property": "y",
-        "lowering": "native-smil-scalar",
-        "rule": "structural-equivalence-candidate",
-        "browserVerification": "not-run"
-      },
-      {
-        "target": "grain-13",
-        "property": "opacity",
-        "lowering": "native-smil-scalar",
-        "rule": "structural-equivalence-candidate",
-        "browserVerification": "not-run"
-      },
-      {
-        "target": "grain-14",
-        "property": "x",
-        "lowering": "native-smil-scalar",
-        "rule": "structural-equivalence-candidate",
-        "browserVerification": "not-run"
-      },
-      {
-        "target": "grain-14",
-        "property": "y",
-        "lowering": "native-smil-scalar",
-        "rule": "structural-equivalence-candidate",
-        "browserVerification": "not-run"
-      },
-      {
-        "target": "grain-14",
-        "property": "opacity",
-        "lowering": "native-smil-scalar",
-        "rule": "structural-equivalence-candidate",
-        "browserVerification": "not-run"
-      },
-      {
-        "target": "grain-15",
-        "property": "x",
-        "lowering": "native-smil-scalar",
-        "rule": "structural-equivalence-candidate",
-        "browserVerification": "not-run"
-      },
-      {
-        "target": "grain-15",
-        "property": "y",
-        "lowering": "native-smil-scalar",
-        "rule": "structural-equivalence-candidate",
-        "browserVerification": "not-run"
-      },
-      {
-        "target": "grain-15",
-        "property": "opacity",
-        "lowering": "native-smil-scalar",
-        "rule": "structural-equivalence-candidate",
-        "browserVerification": "not-run"
-      }
-    ],
-    "bytes": 145084
-  },
-  "sieveReport": {
-    "strategy": "static",
-    "objective": "balanced",
-    "width": 210,
-    "height": 176,
-    "columns": 210,
-    "rows": 176,
-    "cells": 36960,
-    "intervals": 0,
-    "sampleCount": 36960,
-    "durationMs": 0,
-    "fps": 0,
-    "bytes": 77200,
-    "staticCells": 36960,
-    "dynamicCells": 0,
-    "changedCells": 0,
-    "loopSeamCells": 0,
-    "cohorts": 0,
-    "tracks": 0,
-    "paths": 1,
-    "geometryCopies": 0,
-    "selectionScore": 77200,
-    "candidateBytes": {},
-    "candidateMetrics": {},
-    "skippedCandidates": [],
-    "skipReasons": {},
-    "frameError": "zero at sampled grid states",
-    "continuousError": "not certified"
-  }
+  "svgSha256": "f3c46f94ef7f613567ed5d648f02c147f2b58df6acc2aae280d37ea86b052692",
+  "stillSha256": "8c41b6510095dbacbf76873c7e6b8df01ac48d1787a186a37f0d94ce58d1b928",
+  "sampledDiagnostics": [
+    {
+      "phase": 0,
+      "t": 0,
+      "spin": 0,
+      "split": 0,
+      "dissolve": 0,
+      "capPixels": 0,
+      "oddRows": 0,
+      "particles": 0,
+      "visible": 4188
+    },
+    {
+      "phase": 0.0625,
+      "t": 1,
+      "spin": -0.1522519897449856,
+      "split": 0,
+      "dissolve": 0,
+      "capPixels": 0,
+      "oddRows": 0,
+      "particles": 0,
+      "visible": 4177
+    },
+    {
+      "phase": 0.125,
+      "t": 2,
+      "spin": -0.34110986958161166,
+      "split": 0.25925925925925924,
+      "dissolve": 0,
+      "capPixels": 187,
+      "oddRows": 0,
+      "particles": 0,
+      "visible": 4313
+    },
+    {
+      "phase": 0.1875,
+      "t": 3,
+      "spin": -0.5976066146682862,
+      "split": 0.9894259398391629,
+      "dissolve": 0,
+      "capPixels": 352,
+      "oddRows": 0,
+      "particles": 0,
+      "visible": 4363
+    },
+    {
+      "phase": 0.25,
+      "t": 4,
+      "spin": -0.9424777960769379,
+      "split": 1,
+      "dissolve": 0,
+      "capPixels": 541,
+      "oddRows": 0,
+      "particles": 0,
+      "visible": 4460
+    },
+    {
+      "phase": 0.3125,
+      "t": 5,
+      "spin": -1.3830047780657344,
+      "split": 1,
+      "dissolve": 0.15625000000000006,
+      "capPixels": 598,
+      "oddRows": 0,
+      "particles": 844,
+      "visible": 4442
+    },
+    {
+      "phase": 0.375,
+      "t": 6,
+      "spin": -1.911906196376508,
+      "split": 1,
+      "dissolve": 0.5416237997256516,
+      "capPixels": 769,
+      "oddRows": 0,
+      "particles": 2881,
+      "visible": 4240
+    },
+    {
+      "phase": 0.4375,
+      "t": 7,
+      "spin": -2.5084464799373305,
+      "split": 1,
+      "dissolve": 0.9012774348422496,
+      "capPixels": 446,
+      "oddRows": 0,
+      "particles": 4200,
+      "visible": 4454
+    },
+    {
+      "phase": 0.5,
+      "t": 8,
+      "spin": -3.141592653589793,
+      "split": 1,
+      "dissolve": 1,
+      "capPixels": 0,
+      "oddRows": 0,
+      "particles": 4200,
+      "visible": 4476
+    },
+    {
+      "phase": 0.5625,
+      "t": 9,
+      "spin": -3.7747388272422557,
+      "split": 1,
+      "dissolve": 0.9668940646130727,
+      "capPixels": 15,
+      "oddRows": 0,
+      "particles": 4200,
+      "visible": 4910
+    },
+    {
+      "phase": 0.625,
+      "t": 10,
+      "spin": -4.371279110803078,
+      "split": 1,
+      "dissolve": 0.540868519909842,
+      "capPixels": 240,
+      "oddRows": 0,
+      "particles": 2878,
+      "visible": 4669
+    },
+    {
+      "phase": 0.6875,
+      "t": 11,
+      "spin": -4.900180529113852,
+      "split": 1,
+      "dissolve": 0.07156724267468051,
+      "capPixels": 605,
+      "oddRows": 0,
+      "particles": 389,
+      "visible": 4228
+    },
+    {
+      "phase": 0.75,
+      "t": 12,
+      "spin": -5.340707511102648,
+      "split": 1,
+      "dissolve": 0,
+      "capPixels": 801,
+      "oddRows": 0,
+      "particles": 0,
+      "visible": 4349
+    },
+    {
+      "phase": 0.8125,
+      "t": 13,
+      "spin": -5.6855786925113,
+      "split": 0.6064139941690958,
+      "dissolve": 0,
+      "capPixels": 636,
+      "oddRows": 0,
+      "particles": 0,
+      "visible": 4679
+    },
+    {
+      "phase": 0.875,
+      "t": 14,
+      "spin": -5.942075437597975,
+      "split": 0.025483209156678344,
+      "dissolve": 0,
+      "capPixels": 36,
+      "oddRows": 0,
+      "particles": 0,
+      "visible": 4278
+    },
+    {
+      "phase": 0.9375,
+      "t": 15,
+      "spin": -6.130933317434601,
+      "split": 0,
+      "dissolve": 0,
+      "capPixels": 0,
+      "oddRows": 0,
+      "particles": 0,
+      "visible": 4228
+    },
+    {
+      "phase": 0,
+      "t": 0,
+      "spin": 0,
+      "split": 0,
+      "dissolve": 0,
+      "capPixels": 0,
+      "oddRows": 0,
+      "particles": 0,
+      "visible": 4188
+    }
+  ]
 }

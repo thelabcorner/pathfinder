@@ -33,7 +33,7 @@ EQUATIONS = {
     "stroke-cap": r"A_{\rm butt}=Lw,\quad A_{\rm square}=Lw+w^2,\quad A_{\rm round}=Lw+\pi w^2/4",
     "materialization": r"Q(x)=q\left\{\begin{array}{ll}\lceil x/q\rceil&x<0\\ \lfloor x/q+1/2\rfloor&x\geq0\end{array}\right.,\quad q=2^{-14}",
     "binary32": r"2^e\leq |x|<2^{e+1}\ \Longrightarrow\ {\rm ulp}_{32}(x)=2^{e-23}",
-    "fracture": r"R_-=R\cap\{x+y\leq206\},\quad R_+=R\cap\{x+y\geq206\},\quad |R_-|+|R_+|=|R|",
+    "fracture": r"S_\pm=S\cap\{p:\ \pm(n\cdot p-d)\geq0\},\quad n=\frac{(1,-1,0)}{\sqrt{2}},\quad d=-10",
 }
 out = ROOT / "assets" / "math"
 out.mkdir(parents=True, exist_ok=True)
