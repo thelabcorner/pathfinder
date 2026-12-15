@@ -265,6 +265,10 @@ python -m pip install -e ./python
 wasm-pack build --target nodejs --out-dir wasm/pkg --release
 ```
 
+### SVG geometry
+
+Run SVG solid-fill Boolean operations directly through the CLI, Rust, WASM, TypeScript or Python. See [SVG geometry adapter](docs/SVG_ENGINE.md) for the supported SVG subset and examples.
+
 ### Boolean geometry
 
 Pass this JSON on standard input to the native executable with --boolean:

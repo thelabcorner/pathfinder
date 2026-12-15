@@ -4,6 +4,7 @@ pub mod boolean;
 pub mod curves;
 pub mod geometry;
 mod outline;
+pub mod svg;
 use serde::{Deserialize, Serialize};
 pub type Point = [f64; 2];
 pub type Cubic = [Point; 4];

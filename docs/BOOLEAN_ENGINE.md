@@ -16,7 +16,7 @@ The Boolean backends share the operation and operand vocabulary. Both support Un
 
 ## Input
 
-Back-to-front operand order, with each operand's contours sharing one fill rule and RGB paint (or null for unpainted art). The contours are implicitly closed polygons or explicitly closed continuous cubic loops. The controls of a cubic are [P0,P1,P2,P3]; a line uses [P0,P0,P3,P3]. No stroke expansion, gradients, effects, clipping, open cutters or SVG XML are accepted by this contract.
+Back-to-front operand order, with each operand's contours sharing one fill rule and RGB paint (or null for unpainted art). The contours are implicitly closed polygons or explicitly closed continuous cubic loops. The controls of a cubic are [P0,P1,P2,P3]; a line uses [P0,P0,P3,P3]. No stroke expansion, gradients, effects, clipping, open cutters or SVG XML are accepted by this contract. For direct SVG XML input, see the [SVG adapter](SVG_ENGINE.md).
 
 Example JSON for the grid CLI:
 

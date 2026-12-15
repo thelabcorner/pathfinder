@@ -154,3 +154,18 @@ export function createGeometryEngine(backend: GeometryBackend) {
     algebraicProject: (request: IsolationRequest) => invoke<AlgebraicResult>("algebraicProject", request),
   };
 }
+/** SVG solid-fill adapter: one SVG element per Boolean operand, in paint order. */
+export interface SvgRequest {
+  svg: string;
+  operation: BooleanOperation;
+  backend: "grid" | "curves";
+  grid_size?: number;
+  curve_tolerance?: number;
+  epsilon?: number;
+}
+export interface SvgResult { svg: string; result: BooleanResult | CurveResult }
+export interface SvgBackend { svg_wasm(input: string): string }
+export function createSvgEngine(backend: SvgBackend): (request: SvgRequest) => SvgResult {
+  if (typeof backend?.svg_wasm !== "function") throw new TypeError("Expected initialized Pathfinder SVG WASM module");
+  return request => JSON.parse(backend.svg_wasm(encode(request))) as SvgResult;
+}

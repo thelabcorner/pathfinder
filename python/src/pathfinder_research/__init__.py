@@ -81,3 +81,4 @@ def reconstruct(c,a,b,start,end):
 def analyze(request):
     precision=request.get("precision",10)
     return dict(threshold=threshold(precision),**intersections(request["a"],request["b"],precision))
+from .boolean import execute_svg

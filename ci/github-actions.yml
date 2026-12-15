@@ -34,6 +34,7 @@ jobs:
       - run: node tools/parity.mjs
       - run: node tools/boolean-parity.mjs
       - run: node tools/geometry-parity.mjs
+      - run: node tools/svg-parity.mjs
       - run: python tools/verify-algebraic.py
       - run: node tools/study-materialization.mjs --check
       - run: python tools/study-outline-chains.py --check
