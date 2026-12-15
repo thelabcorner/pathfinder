@@ -1,5 +1,9 @@
 # Boolean engine
 
+See [geometry extensions](GEOMETRY_ENGINE.md) for the separate finite-cutter,
+stroke, exact-algebraic and Outline chaining APIs. The closed-path Boolean
+contract remains unchanged except for the additional outline_chains output.
+
 Pathfinder has three distinct numerical contracts. Choose explicitly rather than infer a mode from the input.
 
 | Contract | Geometry | Implementation |

@@ -1,6 +1,9 @@
 //! Candidate numerical profile inferred from Illustrator Pathfinder experiments.
+pub mod algebraic;
 pub mod boolean;
 pub mod curves;
+pub mod geometry;
+mod outline;
 use serde::{Deserialize, Serialize};
 pub type Point = [f64; 2];
 pub type Cubic = [Point; 4];

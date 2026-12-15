@@ -6,7 +6,7 @@
 
 A black-box study of Adobe Illustrator's Pathfinder geometry, with a numerical contact kernel and executable closed-path Boolean operations in Rust, WebAssembly, TypeScript and Python.
 
-The [Boolean engine](docs/BOOLEAN_ENGINE.md) implements all ten operation policies through two explicit backends: bounded integer-grid overlay and an experimental curve-native tagged sweep. They are independent of the inferred Adobe compatibility kernel. Both return mathematically empty results as empty; Outline is a candidate edge extraction, not Adobe chain parity.
+The [Boolean engine](docs/BOOLEAN_ENGINE.md) implements all ten operation policies through two explicit backends: bounded integer-grid overlay and an experimental curve-native tagged sweep. The [geometry extensions](docs/GEOMETRY_ENGINE.md) add finite open-path slicing, constant-width stroke expansion, exact rational intersection projection with transverse certificates, and lossless Outline chaining. These are independent of the inferred Adobe compatibility kernel. Both Boolean backends return mathematically empty results as empty; Outline ownership and Adobe-specific materialization remain hypotheses.
 
 ## Observations
 
@@ -106,7 +106,7 @@ The [CI template](ci/github-actions.yml) runs the same checks on Linux. Copy it 
 
 ## Scope
 
-The numerical kernel implements the inferred cubic contact and tangent-preserving reconstruction model. The separate Boolean backends implement closed polygon and cubic operand selection, mixed fill rules, compound regions and solid RGB ownership. The grid backend requires explicit opt-in for cubic linearization; the curve-native backend retains curved output and remains experimental. Open cutters, stroke expansion, complex appearance, Outline chain parity, exact algebraic curve topology and Adobe-specific output rounding are not certified. See the [API and bounds](docs/BOOLEAN_ENGINE.md).
+The numerical kernel implements the inferred cubic contact and tangent-preserving reconstruction model. The separate Boolean backends implement closed polygon and cubic operand selection, mixed fill rules, compound regions and solid RGB ownership. The grid backend requires explicit opt-in for cubic linearization; the curve-native backend retains curved output and remains experimental. Separate APIs implement finite open cutters and constant-width stroke expansion. Exact algebraic projection and transverse existence/uniqueness certification are available for bounded integer controls, not a general exact curve arrangement. Complex appearance, unpainted Outline ownership, exact chain ordering and Adobe-specific output rounding are not certified. See the [API and bounds](docs/BOOLEAN_ENGINE.md) and [geometry extensions](docs/GEOMETRY_ENGINE.md).
 
 The full observations cover all ten Pathfinder operations, including topology and paint inheritance. The [research notes](research/METHOD.md) describe the experimental procedure, competing models, and remaining tests. The implementation was written independently from the experimental evidence.
 

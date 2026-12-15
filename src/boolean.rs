@@ -96,6 +96,33 @@ pub struct OutlineEdge {
     pub width: u8,
 }
 #[derive(Clone, Debug, Serialize)]
+pub struct OutlineChain {
+    pub points: Vec<[i64; 2]>,
+    pub stroke: Rgb,
+    pub width: u8,
+    pub closed: bool,
+}
+fn outline_chains(edges: &[OutlineEdge]) -> Vec<OutlineChain> {
+    let links: Vec<_> = edges.iter().map(|e| (e.start, e.end, e.stroke)).collect();
+    crate::outline::trace(&links)
+        .into_iter()
+        .map(|walk| {
+            let (i, f) = walk[0];
+            let e = &edges[i];
+            let mut points = vec![if f { e.start } else { e.end }];
+            for (i, f) in walk {
+                points.push(if f { edges[i].end } else { edges[i].start });
+            }
+            OutlineChain {
+                closed: points.first() == points.last(),
+                points,
+                stroke: e.stroke,
+                width: 0,
+            }
+        })
+        .collect()
+}
+#[derive(Clone, Debug, Serialize)]
 pub struct BooleanResult {
     pub operation: Operation,
     pub grid_size: f64,
@@ -104,6 +131,7 @@ pub struct BooleanResult {
     pub collapsed_vertices: usize,
     pub regions: Vec<Region>,
     pub edges: Vec<OutlineEdge>,
+    pub outline_chains: Vec<OutlineChain>,
     pub outline_experimental: bool,
     pub overlay_calls: u32,
 }
@@ -724,6 +752,7 @@ pub fn execute(req: &BooleanRequest) -> Result<BooleanResult> {
         },
         collapsed_vertices: b.collapsed,
         regions,
+        outline_chains: outline_chains(&edges),
         edges,
         outline_experimental: op == Operation::Outline,
         overlay_calls: b.calls,
@@ -740,4 +769,129 @@ pub fn execute_json(input: &str) -> std::result::Result<String, String> {
 #[wasm_bindgen::prelude::wasm_bindgen]
 pub fn boolean_wasm(input: &str) -> std::result::Result<String, wasm_bindgen::JsValue> {
     execute_json(input).map_err(|e| wasm_bindgen::JsValue::from_str(&e))
+}
+
+/// Divide a single filled operand by finite, open centerlines.
+/// Cutter contours are NOT implicitly closed, and have no fill or width.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SliceRequest {
+    pub subject: Operand,
+    pub cutters: Vec<Contour>,
+    #[serde(default = "default_grid")]
+    pub grid_size: f64,
+    pub curve_tolerance: Option<f64>,
+}
+#[derive(Clone, Debug, Serialize)]
+pub struct SliceResult {
+    pub grid_size: f64,
+    pub geometry: &'static str,
+    pub regions: Vec<Region>,
+    pub before_area2_grid: String,
+    pub after_area2_grid: String,
+    pub collapsed_vertices: usize,
+}
+pub fn slice(req: &SliceRequest) -> Result<SliceResult> {
+    use i_overlay::string::slice::IntSlice;
+    if !req.grid_size.is_finite() || !(1e-9..=1.0).contains(&req.grid_size) {
+        return Err("grid_size out of range");
+    }
+    if req.cutters.is_empty() || req.cutters.len() > MAX_REGIONS {
+        return Err("expected 1 to 512 cutters");
+    }
+    if let Some(t) = req.curve_tolerance {
+        if !t.is_finite() || t < req.grid_size || t > 100.0 {
+            return Err("curve_tolerance must be >= grid_size and <= 100");
+        }
+    }
+    let mut b = Budget::default();
+    let subject = prepare(&req.subject, req.grid_size, req.curve_tolerance, &mut b)?;
+    let mut paths = Vec::new();
+    for c in &req.cutters {
+        let mut out = Vec::new();
+        match c {
+            Contour::Polygon { points } => {
+                charge(
+                    &mut b.input,
+                    points.len(),
+                    MAX_INPUT_POINTS,
+                    "input point budget exceeded",
+                )?;
+                for &p in points {
+                    append_point(&mut out, p, req.grid_size, &mut b)?;
+                }
+            }
+            Contour::Cubic { segments } => {
+                let tol = req
+                    .curve_tolerance
+                    .ok_or("cubic cutter requires explicit curve_tolerance")?;
+                b.linearized = true;
+                if segments.is_empty() {
+                    return Err("empty cubic cutter");
+                }
+                charge(
+                    &mut b.input,
+                    segments.len().saturating_mul(4),
+                    MAX_INPUT_POINTS,
+                    "input point budget exceeded",
+                )?;
+                for (i, c) in segments.iter().enumerate() {
+                    if !valid(c) {
+                        return Err("invalid cubic cutter");
+                    }
+                    if i > 0 && segments[i - 1][3] != c[0] {
+                        return Err("discontinuous cubic cutter");
+                    }
+                    flatten(c, flat_depth(c, tol)?, req.grid_size, &mut out, &mut b)?;
+                }
+                append_point(
+                    &mut out,
+                    segments.last().ok_or("empty cubic cutter")?[3],
+                    req.grid_size,
+                    &mut b,
+                )?;
+            }
+        }
+        if out.len() < 2 || out.first() == out.last() {
+            return Err("cutter must be nondegenerate and open");
+        }
+        paths.push(out);
+    }
+    let before = subject.iter().flatten().map(|r| area2(r)).sum::<i128>();
+    account(
+        &mut b,
+        size(&subject) + paths.iter().map(Vec::len).sum::<usize>(),
+    )?;
+    // The candidate check conservatively includes an artificial closing
+    // segment for admission only; the actual slice receives open paths.
+    check_candidates(
+        subject
+            .iter()
+            .flatten()
+            .map(Vec::as_slice)
+            .chain(paths.iter().map(Vec::as_slice)),
+    )?;
+    let output = subject.slice_by_paths(&paths, FillRule::NonZero);
+    validate_output(&output)?;
+    let after = output.iter().flatten().map(|r| area2(r)).sum::<i128>();
+    // Snapping a new crossing can shift non-grid-aligned boundaries.
+    // Expose area drift rather than falsely promise exact conservation.
+    if before > 0 && after <= 0 {
+        return Err("slice unexpectedly lost subject");
+    }
+    let mut regions = Vec::new();
+    emit(output, req.subject.fill, &mut regions, &mut 0)?;
+    regions.sort_by(|a, b| a.contours.cmp(&b.contours));
+    Ok(SliceResult {
+        grid_size: req.grid_size,
+        geometry: if b.linearized {
+            "linearized"
+        } else {
+            "polygon"
+        },
+        regions,
+        before_area2_grid: before.to_string(),
+        after_area2_grid: after.to_string(),
+        collapsed_vertices: b.collapsed,
+    })
 }

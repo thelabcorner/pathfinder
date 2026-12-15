@@ -32,6 +32,18 @@ def execute_curves(
     """Experimental curve-native sweep, isolated in a bounded-time process."""
     return _execute(request, executable, timeout, "--curves")
 
+def execute_geometry(
+    action: str,
+    request: Mapping[str, Any],
+    *,
+    executable: str | os.PathLike[str],
+    timeout: float = 15.0,
+) -> dict[str, Any]:
+    """Explicit slice, expandStroke, isolate or algebraicProject operation."""
+    if action not in ("slice", "expandStroke", "isolate", "algebraicProject"):
+        raise ValueError("unknown geometry action")
+    return _execute({"action": action, "request": request}, executable, timeout, "--geometry")
+
 def _execute(request, executable, timeout, mode):
     if not math.isfinite(timeout) or not 0 < timeout <= 300:
         raise ValueError("timeout must be in (0, 300] seconds")

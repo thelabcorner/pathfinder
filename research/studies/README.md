@@ -1,5 +1,12 @@
 # Mathematical studies
 
+The [geometry extension study](../../docs/GEOMETRY_ENGINE.md) adds exact
+rational projection and transverse root certificates, open slicing, stroke
+normalization, complete chain-partition comparison and a retrospective
+sign-dependent materialization hypothesis. See the new
+[Outline chain results](../data/outline-chain-study.json) and
+[materialization results](../data/materialization-study.json).
+
 The original dataset (892 runs, 868 distinct fixtures) remains unchanged. The supplementary dataset contains 104 new runs, all distinct, in six completed scratch-document batches. Both use Illustrator 31.0.1 and live effect expansion. Total: 996 executions, 972 distinct fixtures.
 
 | Study | Evidence and implementation |

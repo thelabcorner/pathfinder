@@ -1,6 +1,6 @@
 """Experimental cubic tessellation and reconstruction profile."""
 import math
-from .boolean import execute_boolean, execute_curves
+from .boolean import execute_boolean, execute_curves, execute_geometry
 
 Q = 1 / 16384
 def _add(a,b): return (a[0]+b[0],a[1]+b[1])

@@ -2,7 +2,11 @@ name: CI
 on: [push, pull_request]
 jobs:
   parity:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -20,11 +24,17 @@ jobs:
       - run: cargo build --locked --release
       - run: npm ci --prefix typescript
       - run: npm test --prefix typescript
-      - run: PYTHONPATH=python/src python -m unittest discover -s python/tests
+      - run: python -m pip install -e ./python
+      - run: python -m unittest discover -s python/tests
+      - run: python -m pip install sympy==1.14.0
       - run: cargo install wasm-pack --locked
       - run: wasm-pack build --target nodejs --out-dir wasm/pkg --release
       - run: node tools/parity.mjs
       - run: node tools/boolean-parity.mjs
+      - run: node tools/geometry-parity.mjs
+      - run: python tools/verify-algebraic.py
+      - run: node tools/study-materialization.mjs --check
+      - run: python tools/study-outline-chains.py --check
       - run: node tools/score.mjs --check
       - run: python research/studies/orthogonal_oracle.py --check
       - run: node tools/study-numerics.mjs --check

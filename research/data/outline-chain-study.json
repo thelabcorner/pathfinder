@@ -1,0 +1,79 @@
+{
+  "n": 12,
+  "matches": 11,
+  "cases": [
+    {
+      "id": "rect-outline",
+      "observed_chains": 4,
+      "predicted_chains": 4,
+      "match": true
+    },
+    {
+      "id": "same-fill-outline",
+      "observed_chains": 4,
+      "predicted_chains": 4,
+      "match": true
+    },
+    {
+      "id": "stroke-outline",
+      "observed_chains": 4,
+      "predicted_chains": 4,
+      "match": true
+    },
+    {
+      "id": "unpainted-outline",
+      "observed_chains": 2,
+      "predicted_chains": 3,
+      "match": false
+    },
+    {
+      "id": "arrangement-study/disjoint/outline",
+      "observed_chains": 3,
+      "predicted_chains": 3,
+      "match": true
+    },
+    {
+      "id": "arrangement-study/shared/outline",
+      "observed_chains": 6,
+      "predicted_chains": 6,
+      "match": true
+    },
+    {
+      "id": "arrangement-study/samePaint/outline",
+      "observed_chains": 12,
+      "predicted_chains": 12,
+      "match": true
+    },
+    {
+      "id": "arrangement-study/unpainted/outline",
+      "observed_chains": 11,
+      "predicted_chains": 11,
+      "match": true
+    },
+    {
+      "id": "arrangement-study/triple/outline",
+      "observed_chains": 12,
+      "predicted_chains": 12,
+      "match": true
+    },
+    {
+      "id": "arrangement-study/four/outline",
+      "observed_chains": 38,
+      "predicted_chains": 38,
+      "match": true
+    },
+    {
+      "id": "arrangement-study/nested/outline",
+      "observed_chains": 3,
+      "predicted_chains": 3,
+      "match": true
+    },
+    {
+      "id": "arrangement-study/donut/outline",
+      "observed_chains": 32,
+      "predicted_chains": 32,
+      "match": true
+    }
+  ],
+  "contract": "undirected chain geometry + RGB + closure, ignoring collinear subdivisions and output order"
+}

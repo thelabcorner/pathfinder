@@ -39,12 +39,58 @@ pub struct CurveEdge {
     pub width: u8,
 }
 #[derive(Clone, Debug, Serialize)]
+pub struct CurveChain {
+    pub segments: Vec<Cubic>,
+    pub stroke: Rgb,
+    pub width: u8,
+    pub closed: bool,
+}
+fn outline_chains(edges: &[CurveEdge]) -> Vec<CurveChain> {
+    let key = |p: Point| p.map(|x| if x == 0. { 0 } else { x.to_bits() });
+    let links: Vec<_> = edges
+        .iter()
+        .map(|e| {
+            (
+                key(e.segments[0][0]),
+                key(e.segments.last().unwrap()[3]),
+                e.stroke,
+            )
+        })
+        .collect();
+    crate::outline::trace(&links)
+        .into_iter()
+        .map(|walk| {
+            let stroke = edges[walk[0].0].stroke;
+            let mut segments = Vec::new();
+            for (i, f) in walk {
+                let s = &edges[i].segments;
+                if f {
+                    segments.extend(s.iter().copied());
+                } else {
+                    segments.extend(s.iter().rev().map(|c| {
+                        let mut c = *c;
+                        c.reverse();
+                        c
+                    }));
+                }
+            }
+            CurveChain {
+                closed: segments[0][0] == segments.last().unwrap()[3],
+                segments,
+                stroke,
+                width: 0,
+            }
+        })
+        .collect()
+}
+#[derive(Clone, Debug, Serialize)]
 pub struct CurveResult {
     pub operation: Operation,
     pub geometry: &'static str,
     pub epsilon: f64,
     pub regions: Vec<CurveRegion>,
     pub edges: Vec<CurveEdge>,
+    pub outline_chains: Vec<CurveChain>,
     pub topology_edges: usize,
     pub extraction_labels: usize,
     pub outline_experimental: bool,
@@ -260,7 +306,7 @@ fn basic(op: Operation, m: Mask, n: usize) -> bool {
     }
 }
 fn run(req: &CurveRequest) -> Result<CurveResult> {
-    if req.operands.len() < 2 || req.operands.len() > MAX_OPERANDS {
+    if req.operands.is_empty() || req.operands.len() > MAX_OPERANDS {
         return Err("expected 2 to 16 operands");
     }
     if !req.epsilon.is_finite() || !(1e-7..=0.1).contains(&req.epsilon) {
@@ -398,6 +444,7 @@ fn run(req: &CurveRequest) -> Result<CurveResult> {
         geometry: "curve-preserving-experimental",
         epsilon: req.epsilon,
         regions,
+        outline_chains: outline_chains(&edges),
         edges,
         topology_edges,
         extraction_labels,
@@ -405,6 +452,9 @@ fn run(req: &CurveRequest) -> Result<CurveResult> {
     })
 }
 pub fn execute(req: &CurveRequest) -> Result<CurveResult> {
+    if req.operands.len() < 2 {
+        return Err("expected 2 to 16 operands");
+    }
     // Native unwind protection is a containment measure, not a proof of
     // correctness. WASM panic=abort can still trap: isolate in a worker.
     #[cfg(not(target_arch = "wasm32"))]
@@ -414,6 +464,23 @@ pub fn execute(req: &CurveRequest) -> Result<CurveResult> {
     #[cfg(target_arch = "wasm32")]
     {
         run(req)
+    }
+}
+pub(crate) fn normalize_operand(operand: Operand, epsilon: f64) -> Result<Vec<CurveRegion>> {
+    let req = CurveRequest {
+        operation: Operation::Union,
+        operands: vec![operand],
+        epsilon,
+    };
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        Ok(std::panic::catch_unwind(|| run(&req))
+            .map_err(|_| "curve sweep failed")??
+            .regions)
+    }
+    #[cfg(target_arch = "wasm32")]
+    {
+        Ok(run(&req)?.regions)
     }
 }
 pub fn execute_json(input: &str) -> std::result::Result<String, String> {
