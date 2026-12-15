@@ -437,6 +437,8 @@ pub struct SvgRequest {
     #[serde(default)]
     pub document: bool,
     #[serde(default)]
+    pub retain_appearance: bool,
+    #[serde(default)]
     pub fonts_base64: Vec<String>,
     pub default_font_family: Option<String>,
     pub svg: String,
@@ -450,6 +452,8 @@ pub struct SvgRequest {
 pub struct SvgResult {
     pub svg: String,
     pub result: serde_json::Value,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub appearance_semantics: Option<&'static str>,
     #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     pub paint_definitions: std::collections::BTreeMap<String, String>,
 }
@@ -459,6 +463,8 @@ struct Writer {
     bounds: Option<[f64; 4]>,
     outlined: bool,
     paints: document::PaintRegistry,
+    clip_paths: String,
+    retain_appearance: bool,
 }
 impl Writer {
     fn p(&mut self, p: Point) -> String {
@@ -498,6 +504,12 @@ impl Writer {
         }
     }
     fn emit(&mut self, d: &str, color: Option<[u8; 3]>, stroke: bool) {
+        if self.retain_appearance {
+            if !stroke {
+                writeln!(self.clip_paths, "<path d=\"{d}\" clip-rule=\"nonzero\"/>").unwrap();
+            }
+            return;
+        }
         let paint = color
             .map(|rgb| {
                 if let Some(id) = self.paints.reference(rgb) {
@@ -523,6 +535,11 @@ impl Writer {
             .unwrap();
         }
     }
+    fn finish_retained(self, doc: document::RetainedDocument) -> String {
+        // All source content keeps its original compositing context. The
+        // outer clip represents the computed vector set, not an alpha mask.
+        format!("<svg xmlns=\"{NS}\" width=\"{}\" height=\"{}\" viewBox=\"0 0 {} {}\"><defs><clipPath id=\"pf-result-clip\" clipPathUnits=\"userSpaceOnUse\">{}</clipPath></defs><g clip-path=\"url(#pf-result-clip)\">{}</g></svg>",doc.width,doc.height,doc.width,doc.height,self.clip_paths,doc.svg)
+    }
     fn finish(self) -> String {
         let [mut x, mut y, mut r, mut b] = self.bounds.unwrap_or([0., 0., 1., 1.]);
         if self.outlined {
@@ -546,8 +563,24 @@ impl Writer {
     }
 }
 pub fn execute(req: &SvgRequest) -> std::result::Result<SvgResult, String> {
-    let (operands, paints) = if req.document {
-        document::import_document(req)?
+    if req.retain_appearance && !req.document {
+        return Err("retained appearance requires document mode".into());
+    }
+    if req.retain_appearance
+        && !matches!(
+            req.operation,
+            Operation::Union
+                | Operation::Intersection
+                | Operation::Difference
+                | Operation::MinusBack
+                | Operation::Xor
+        )
+    {
+        return Err("retained appearance supports set operations only; paint-ownership operations require destructive mode".into());
+    }
+    let (operands, paints, retained) = if req.document {
+        let imported = document::import_document(req)?;
+        (imported.operands, imported.paints, imported.retained)
     } else {
         if !req.fonts_base64.is_empty() || req.default_font_family.is_some() {
             return Err("font options require document mode".into());
@@ -555,10 +588,12 @@ pub fn execute(req: &SvgRequest) -> std::result::Result<SvgResult, String> {
         (
             import(&req.svg).map_err(str::to_owned)?,
             document::PaintRegistry::default(),
+            None,
         )
     };
     let mut w = Writer {
         paints,
+        retain_appearance: req.retain_appearance,
         ..Default::default()
     };
     let mut result = match req.backend {
@@ -615,10 +650,27 @@ pub fn execute(req: &SvgRequest) -> std::result::Result<SvgResult, String> {
     .map_err(|e| e.to_string())?;
     w.paints.rewrite_result(&mut result);
     let paint_definitions = w.paints.definitions();
+    let (svg, appearance_semantics) = if let Some(doc) = retained {
+        if let Some(regions) = result
+            .get_mut("regions")
+            .and_then(serde_json::Value::as_array_mut)
+        {
+            for region in regions {
+                region["fill"] = serde_json::Value::Null;
+            }
+        }
+        (
+            w.finish_retained(doc),
+            Some("source-composite-clipped-to-geometric-set"),
+        )
+    } else {
+        (w.finish(), None)
+    };
     Ok(SvgResult {
-        svg: w.finish(),
+        svg,
         result,
         paint_definitions,
+        appearance_semantics,
     })
 }
 pub fn execute_json(input: &str) -> std::result::Result<String, String> {

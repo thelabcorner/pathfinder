@@ -134,3 +134,110 @@ fn nested_viewport_and_physical_units() {
     let v = run(s, "grid", "union");
     assert!((area(&v) - 600.).abs() < 1e-5, "{v}");
 }
+
+fn retained(s: &str, op: &str) -> Value {
+    let mut v = request(s, "grid", op);
+    v["retain_appearance"] = json!(true);
+    serde_json::from_str(&svg::execute_json(&v.to_string()).unwrap()).unwrap()
+}
+#[test]
+fn retained_pattern_transparency_and_group_compositing() {
+    let s = r##"<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><defs><pattern id="p" patternUnits="userSpaceOnUse" width="4" height="4"><rect width="2" height="4" fill="red"/></pattern><linearGradient id="g"><stop stop-color="blue" stop-opacity=".25"/><stop offset="1" stop-color="green"/></linearGradient></defs><g opacity=".5"><rect width="10" height="10" fill="url(#p)"/><rect x="5" width="10" height="10" fill="url(#g)"/></g></svg>"##;
+    let v = retained(s, "union");
+    assert!((area(&v) - 150.).abs() < 1e-5, "{v}");
+    assert_eq!(
+        v["appearance_semantics"],
+        "source-composite-clipped-to-geometric-set"
+    );
+    let xml = v["svg"].as_str().unwrap();
+    let doc = roxmltree::Document::parse(xml).unwrap();
+    assert!(doc.descendants().any(|n| n.has_tag_name("pattern")));
+    assert!(doc
+        .descendants()
+        .any(|n| n.attribute("opacity") == Some("0.5")));
+    assert!(doc
+        .descendants()
+        .any(|n| n.attribute("stop-opacity") == Some("0.25")));
+    assert!(doc
+        .descendants()
+        .any(|n| n.attribute("clip-path") == Some("url(#pf-result-clip)")));
+    assert!(v["result"]["regions"][0]["fill"].is_null());
+}
+#[test]
+fn retained_filters_masks_and_set_operations() {
+    let s = r##"<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><defs><mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><rect width="10" height="10" fill="white" opacity=".5"/></mask><filter id="f"><feGaussianBlur stdDeviation="1"/></filter></defs><g mask="url(#m)" filter="url(#f)"><rect width="10" height="10"/></g><rect x="5" width="10" height="10" fill="red"/></svg>"##;
+    for (op, expected) in [
+        ("union", 150.),
+        ("intersection", 50.),
+        ("difference", 50.),
+        ("minusBack", 50.),
+        ("xor", 100.),
+    ] {
+        let v = retained(s, op);
+        assert!((area(&v) - expected).abs() < 1e-5, "{v}");
+        let doc = roxmltree::Document::parse(v["svg"].as_str().unwrap()).unwrap();
+        for tag in ["mask", "filter", "feGaussianBlur"] {
+            assert!(
+                doc.descendants().any(|n| n.has_tag_name(tag)),
+                "missing {tag}"
+            );
+        }
+    }
+    let mut v = request(s, "grid", "merge");
+    v["retain_appearance"] = json!(true);
+    assert!(svg::execute_json(&v.to_string()).is_err());
+}
+#[test]
+fn retained_embedded_raster_and_svg() {
+    use base64::Engine;
+    let png="iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2ZkAAAAASUVORK5CYII=";
+    let nested=base64::engine::general_purpose::STANDARD.encode("<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10'><rect width='10' height='10' fill='red'/></svg>");
+    for (mime, data) in [("png", png), ("svg+xml", nested.as_str())] {
+        let s = format!(
+            r#"<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><image x="10" y="10" width="10" height="10" href="data:image/{mime};base64,{data}"/><rect x="15" y="10" width="10" height="10"/></svg>"#
+        );
+        let v = retained(&s, "union");
+        assert!((area(&v) - 150.).abs() < 1e-5, "{v}");
+        assert!(v["svg"]
+            .as_str()
+            .unwrap()
+            .contains(&format!("data:image/{mime};base64,")));
+    }
+}
+#[test]
+fn non_scaling_stroke_in_host_space() {
+    let s = r##"<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><g transform="scale(2 3)"><path id="a" vector-effect="non-scaling-stroke" d="M5 5H15" stroke="red" stroke-width="4" fill="none"/></g><rect x="10" y="14" width="1" height="1"/></svg>"##;
+    let v = run(s, "grid", "union");
+    assert!((area(&v) - 80.).abs() < 1e-5, "{v}");
+    let v = retained(s, "union");
+    assert!((area(&v) - 80.).abs() < 1e-5, "{v}");
+    assert!(v["svg"]
+        .as_str()
+        .unwrap()
+        .contains("vector-effect=\"non-scaling-stroke\""));
+}
+#[test]
+fn retained_security_boundaries() {
+    use base64::Engine;
+    let nested = base64::engine::general_purpose::STANDARD
+        .encode("<svg xmlns='http://www.w3.org/2000/svg'><image href='file:///secret'/></svg>");
+    let bads=vec![
+        "<svg xmlns='http://www.w3.org/2000/svg'><image href='file:///secret'/><rect width='5' height='5'/></svg>".to_string(),
+        "<svg xmlns='http://www.w3.org/2000/svg'><image href='data:image/png;base64,AA=='/><rect width='5' height='5'/></svg>".to_string(),
+        "<svg xmlns='http://www.w3.org/2000/svg'><script>alert(1)</script><rect width='5' height='5'/></svg>".to_string(),
+        format!("<svg xmlns='http://www.w3.org/2000/svg'><image href='data:image/svg+xml;base64,{nested}'/><rect width='5' height='5'/></svg>"),
+    ];
+    for s in bads {
+        let mut v = request(&s, "grid", "union");
+        v["retain_appearance"] = json!(true);
+        assert!(svg::execute_json(&v.to_string()).is_err(), "{s}");
+    }
+}
+
+#[test]
+fn non_scaling_stroke_css_cascade_and_anonymous_shapes() {
+    let s = r##"<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><style>path {vector-effect:none} .pen {vector-effect:non-scaling-stroke !important}</style><g transform="scale(2 3)"><path class="pen" style="vector-effect:none" d="M5 5H15" stroke="red" stroke-width="4" fill="none"/></g><rect x="10" y="14" width="1" height="1"/></svg>"##;
+    assert!((area(&run(s, "grid", "union")) - 80.).abs() < 1e-5);
+    let s = r##"<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><g transform="scale(2 3)"><path style="vector-effect:non-scaling-stroke" d="M5 5H15" stroke="red" stroke-width="4" fill="none"/></g><rect x="10" y="14" width="1" height="1"/></svg>"##;
+    assert!((area(&retained(s, "union")) - 80.).abs() < 1e-5);
+}

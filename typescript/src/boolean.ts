@@ -159,6 +159,8 @@ export interface SvgRequest {
   svg: string;
   /** Opt in to viewport/CSS/appearance normalization. Defaults to the strict f64 adapter. */
   document?: boolean;
+  /** Preserve source compositing under the computed geometric clip (set operations only). */
+  retain_appearance?: boolean;
   /** Explicit base64-encoded font binaries for text outlining; never discovered from the host. */
   fonts_base64?: readonly string[];
   default_font_family?: string;
@@ -180,6 +182,7 @@ export interface SvgResult {
   result: SvgGeometryResult<BooleanResult | CurveResult>;
   /** SVG paint-server definitions keyed by the fill_paint/stroke_paint identifier. */
   paint_definitions?: Record<string, string>;
+  appearance_semantics?: "source-composite-clipped-to-geometric-set";
 }
 export interface SvgBackend { svg_wasm(input: string): string }
 export function createSvgEngine(backend: SvgBackend): (request: SvgRequest) => SvgResult {

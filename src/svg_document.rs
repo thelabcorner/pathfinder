@@ -259,6 +259,8 @@ struct State<'a> {
     visits: usize,
     clip_ops: usize,
     registry: PaintRegistry,
+    non_scaling: std::collections::BTreeSet<String>,
+    seen_non_scaling: std::collections::BTreeSet<String>,
 }
 impl State<'_> {
     fn visit(&mut self, depth: usize) -> R<()> {
@@ -364,7 +366,17 @@ impl State<'_> {
         }
         Ok(())
     }
+    fn paint(&mut self, p: &Paint, opacity: f32, m: Affine) -> R<Option<[u8; 3]>> {
+        if self.req.retain_appearance {
+            return Ok((opacity > 0.).then_some([0; 3]));
+        }
+        self.registry.color(p, opacity, m)
+    }
     fn path(&mut self, p: &Path, m: Affine, clip: bool, out: &mut Vec<Operand>) -> R<()> {
+        let non_scaling = self.non_scaling.contains(p.id());
+        if non_scaling {
+            self.seen_non_scaling.insert(p.id().to_owned());
+        }
         if !p.is_visible() {
             return Ok(());
         }
@@ -374,7 +386,7 @@ impl State<'_> {
             return self.push(out, o);
         }
         let fill = if let Some(f) = p.fill() {
-            if let Some(c) = self.registry.color(f.paint(), f.opacity().get(), m)? {
+            if let Some(c) = self.paint(f.paint(), f.opacity().get(), m)? {
                 self.operand(p.data(), m, rule(f.rule()), c)?
             } else {
                 None
@@ -383,38 +395,49 @@ impl State<'_> {
             None
         };
         let stroke = if let Some(s) = p.stroke() {
-            if let Some(c) = self.registry.color(s.paint(), s.opacity().get(), m)? {
+            if let Some(c) = self.paint(s.paint(), s.opacity().get(), m)? {
                 let pen = s.to_tiny_skia();
-                let a = m.as_coeffs();
+                let transformed;
+                let (source, stroke_matrix) = if non_scaling {
+                    let [a, b, c, d, e, f] = m.as_coeffs().map(|v| v as f32);
+                    transformed = p
+                        .data()
+                        .clone()
+                        .transform(sk::Transform::from_row(a, b, c, d, e, f))
+                        .ok_or("invalid non-scaling stroke transform")?;
+                    (&transformed, Affine::IDENTITY)
+                } else {
+                    (p.data(), m)
+                };
+                let a = stroke_matrix.as_coeffs();
                 let scale = (a[0].hypot(a[1]) + a[2].hypot(a[3])).max(1.);
                 if !scale.is_finite() || scale > 1024. {
                     return Err("SVG stroke transform scale budget exceeded".into());
                 }
                 // Reject oversized dash expansion before the stroker allocates.
-                let bounds = p.data().bounds();
+                let bounds = source.bounds();
                 if let Some(dashes) = s.dasharray() {
                     let period: f64 = dashes.iter().map(|v| *v as f64).sum();
                     let perimeter = 2. * (bounds.width() as f64 + bounds.height() as f64);
                     if period <= 0.
-                        || perimeter * p.data().len() as f64 / period * dashes.len() as f64 > 8192.
+                        || perimeter * source.len() as f64 / period * dashes.len() as f64 > 8192.
                     {
                         return Err("SVG dash expansion budget exceeded".into());
                     }
                 }
                 let dashed;
                 let center = if let Some(dash) = pen.dash.as_ref() {
-                    dashed = p
-                        .data()
+                    dashed = source
                         .dash(dash, scale as f32)
                         .ok_or("SVG dash expansion failed")?;
                     &dashed
                 } else {
-                    p.data()
+                    source
                 };
                 let outline = center
                     .stroke(&pen, scale as f32)
                     .ok_or("SVG stroke expansion failed")?;
-                self.operand(&outline, m, Winding::NonZero, c)?
+                self.operand(&outline, stroke_matrix, Winding::NonZero, c)?
             } else {
                 None
             }
@@ -440,10 +463,11 @@ impl State<'_> {
         if g.opacity().get() == 0. {
             return Ok(());
         }
-        if g.opacity().get() != 1.
-            || g.blend_mode() != usvg::BlendMode::Normal
-            || g.mask().is_some()
-            || !g.filters().is_empty()
+        if !self.req.retain_appearance
+            && (g.opacity().get() != 1.
+                || g.blend_mode() != usvg::BlendMode::Normal
+                || g.mask().is_some()
+                || !g.filters().is_empty())
         {
             return Err("SVG group compositing, masks or filters cannot be represented by solid Boolean operands".into());
         }
@@ -461,8 +485,22 @@ impl State<'_> {
                 Node::Group(g) => self.group(g, m, depth + 1, clip, &mut local)?,
                 Node::Path(p) => self.path(p, m, clip, &mut local)?,
                 Node::Text(t) => self.group(t.flattened(), m, depth + 1, clip, &mut local)?,
-                Node::Image(_) => {
-                    return Err("SVG image cannot be represented by vector Boolean operands".into())
+                Node::Image(img) => {
+                    if !self.req.retain_appearance || clip {
+                        return Err("SVG image requires retained appearance mode".into());
+                    }
+                    if img.is_visible() {
+                        let size = img.size();
+                        let (w, h) = (size.width(), size.height());
+                        if w > 8192. || h > 8192. || w * h > 16_777_216. {
+                            return Err("SVG image pixel budget exceeded".into());
+                        }
+                        let rect =
+                            sk::Rect::from_xywh(0., 0., w, h).ok_or("invalid image dimensions")?;
+                        let path = sk::PathBuilder::from_rect(rect);
+                        let o = self.operand(&path, m, Winding::NonZero, [0; 3])?;
+                        self.push(&mut local, o)?;
+                    }
                 }
             }
         }
@@ -483,7 +521,30 @@ impl State<'_> {
 }
 // Normalizers are intentionally permissive renderers. Reject known unsupported
 // constructs and external references before normalization can discard them.
-fn preflight(s: &str, has_fonts: bool) -> R<()> {
+struct CssElement<'a, 'input>(roxmltree::Node<'a, 'input>);
+impl simplecss::Element for CssElement<'_, '_> {
+    fn parent_element(&self) -> Option<Self> {
+        self.0.parent_element().map(Self)
+    }
+    fn prev_sibling_element(&self) -> Option<Self> {
+        self.0.prev_sibling_element().map(Self)
+    }
+    fn has_local_name(&self, name: &str) -> bool {
+        self.0.tag_name().name() == name
+    }
+    fn attribute_matches(&self, name: &str, operator: simplecss::AttributeOperator<'_>) -> bool {
+        self.0.attribute(name).is_some_and(|v| operator.matches(v))
+    }
+    fn pseudo_class_matches(&self, class: simplecss::PseudoClass<'_>) -> bool {
+        matches!(class, simplecss::PseudoClass::FirstChild)
+            && self.0.prev_sibling_element().is_none()
+    }
+}
+struct PreparedSvg {
+    non_scaling: std::collections::BTreeSet<String>,
+    source: Option<String>,
+}
+fn preflight(s: &str, has_fonts: bool, retained: bool) -> R<PreparedSvg> {
     let doc = Document::parse_with_options(
         s,
         ParsingOptions {
@@ -537,7 +598,52 @@ fn preflight(s: &str, has_fonts: bool) -> R<()> {
     if text_chars > 1024 {
         return Err("SVG text length budget exceeded".into());
     }
+    let mut stylesheet = simplecss::StyleSheet::new();
+    let mut attribute_selectors = false;
+    let mut css_bytes = 0usize;
+    for n in root.descendants().filter(|n| n.has_tag_name("style")) {
+        if n.attribute("type").is_some_and(|v| v != "text/css") {
+            continue;
+        }
+        let text = n.text().unwrap_or("");
+        css_bytes = css_bytes
+            .checked_add(text.len())
+            .ok_or("SVG stylesheet budget exceeded")?;
+        if css_bytes > 262_144 {
+            return Err("SVG stylesheet budget exceeded".into());
+        }
+        attribute_selectors |= text.contains('[');
+        stylesheet.parse_more(text);
+        if stylesheet.rules.len() > 1024
+            || stylesheet
+                .rules
+                .iter()
+                .map(|r| r.declarations.len())
+                .sum::<usize>()
+                > 4096
+        {
+            return Err("SVG stylesheet rule budget exceeded".into());
+        }
+    }
     let mut refs = 0usize;
+    let mut non_scaling = std::collections::BTreeSet::new();
+    let mut insertions = Vec::new();
+    let mut generated_prefix = "pf-anonymous-stroke-".to_owned();
+    while s.contains(&generated_prefix) {
+        if generated_prefix.len() > 64 {
+            return Err("SVG generated ID namespace budget exceeded".into());
+        }
+        generated_prefix.push('x');
+    }
+    let vector_rules: Vec<_> = stylesheet
+        .rules
+        .iter()
+        .filter(|r| {
+            r.declarations
+                .iter()
+                .any(|d| d.name.eq_ignore_ascii_case("vector-effect"))
+        })
+        .collect();
     for n in root.descendants().filter(|n| n.is_element()) {
         if n.ancestors().take(66).count() > 65 {
             return Err("SVG nesting budget exceeded".into());
@@ -554,36 +660,129 @@ fn preflight(s: &str, has_fonts: bool) -> R<()> {
         if matches!(tag, "text" | "tspan" | "textPath") && !has_fonts {
             return Err("SVG text requires explicitly supplied font data".into());
         }
-        if !matches!(
-            tag,
-            "svg"
-                | "g"
-                | "a"
-                | "switch"
-                | "defs"
-                | "symbol"
-                | "use"
-                | "style"
-                | "path"
-                | "rect"
-                | "circle"
-                | "ellipse"
-                | "line"
-                | "polygon"
-                | "polyline"
-                | "clipPath"
-                | "marker"
-                | "linearGradient"
-                | "radialGradient"
-                | "stop"
-                | "pattern"
-                | "mask"
-                | "filter"
-                | "text"
-                | "tspan"
-                | "textPath"
-        ) {
+        if !(retained
+            && matches!(
+                tag,
+                "image"
+                    | "feBlend"
+                    | "feColorMatrix"
+                    | "feComponentTransfer"
+                    | "feFuncR"
+                    | "feFuncG"
+                    | "feFuncB"
+                    | "feFuncA"
+                    | "feComposite"
+                    | "feConvolveMatrix"
+                    | "feDiffuseLighting"
+                    | "feDisplacementMap"
+                    | "feDistantLight"
+                    | "feDropShadow"
+                    | "feFlood"
+                    | "feGaussianBlur"
+                    | "feImage"
+                    | "feMerge"
+                    | "feMergeNode"
+                    | "feMorphology"
+                    | "feOffset"
+                    | "fePointLight"
+                    | "feSpecularLighting"
+                    | "feSpotLight"
+                    | "feTile"
+                    | "feTurbulence"
+            ))
+            && !matches!(
+                tag,
+                "svg"
+                    | "g"
+                    | "a"
+                    | "switch"
+                    | "defs"
+                    | "symbol"
+                    | "use"
+                    | "style"
+                    | "path"
+                    | "rect"
+                    | "circle"
+                    | "ellipse"
+                    | "line"
+                    | "polygon"
+                    | "polyline"
+                    | "clipPath"
+                    | "marker"
+                    | "linearGradient"
+                    | "radialGradient"
+                    | "stop"
+                    | "pattern"
+                    | "mask"
+                    | "filter"
+                    | "text"
+                    | "tspan"
+                    | "textPath"
+            )
+        {
             return Err(format!("unsupported SVG document element: {tag}"));
+        }
+        let mut effect = n.attribute("vector-effect");
+        let mut important = false;
+        for rule in &vector_rules {
+            if rule.selector.matches(&CssElement(n)) {
+                for d in &rule.declarations {
+                    if d.name.eq_ignore_ascii_case("vector-effect") && (!important || d.important) {
+                        effect = Some(d.value);
+                        important = d.important;
+                    }
+                }
+            }
+        }
+        if let Some(style) = n.attribute("style") {
+            for d in simplecss::DeclarationTokenizer::from(style) {
+                if d.name.eq_ignore_ascii_case("vector-effect") && (!important || d.important) {
+                    effect = Some(d.value);
+                    important = d.important;
+                }
+            }
+        }
+        if let Some(effect) = effect.map(str::trim) {
+            if effect == "non-scaling-stroke" {
+                if !matches!(
+                    tag,
+                    "path" | "rect" | "circle" | "ellipse" | "line" | "polygon" | "polyline"
+                ) {
+                    return Err("non-scaling stroke requires a direct shape".into());
+                }
+                let id = if let Some(id) = n.attribute("id") {
+                    id.to_owned()
+                } else {
+                    if attribute_selectors {
+                        return Err("non-scaling stroke requires explicit ID when stylesheet contains attribute selectors".into());
+                    }
+                    let id = format!("{generated_prefix}{}", insertions.len());
+                    let start = n.range().start + 1;
+                    let pos = start
+                        + s[start..]
+                            .find(|c: char| c.is_ascii_whitespace() || c == '/' || c == '>')
+                            .ok_or("invalid SVG tag")?;
+                    insertions.push((pos, format!(" id=\"{id}\"")));
+                    id
+                };
+                if n.ancestors().any(|a| {
+                    a.is_element()
+                        && matches!(
+                            a.tag_name().name(),
+                            "defs" | "symbol" | "marker" | "clipPath" | "mask" | "pattern"
+                        )
+                }) {
+                    return Err(
+                        "non-scaling strokes in referenced definitions are not supported".into(),
+                    );
+                }
+                if n.attributes().any(|a| a.name().starts_with("marker")) {
+                    return Err("non-scaling stroke with markers is not supported".into());
+                }
+                non_scaling.insert(id);
+            } else if !matches!(effect, "none" | "initial" | "unset") {
+                return Err("unsupported SVG vector effect".into());
+            }
         }
         if matches!(tag, "use" | "marker") {
             refs += 1;
@@ -597,7 +796,6 @@ fn preflight(s: &str, has_fonts: bool) -> R<()> {
             let css = css_text.to_ascii_lowercase();
             if css.contains('@')
                 || css.contains('\\')
-                || css.contains("vector-effect")
                 || css.contains("animation")
                 || css.contains("transition")
                 || css.contains("transform:")
@@ -609,11 +807,23 @@ fn preflight(s: &str, has_fonts: bool) -> R<()> {
         }
         for a in n.attributes() {
             urls(a.value(), &ids)?;
-            if matches!(a.name(), "href" | "src") && tag != "a" && !a.value().starts_with('#') {
+            let embedded = retained
+                && matches!(tag, "image" | "feImage")
+                && a.name() == "href"
+                && a.value().starts_with("data:");
+            if embedded {
+                validate_image_data(a.value())?;
+            }
+            if matches!(a.name(), "href" | "src")
+                && tag != "a"
+                && !embedded
+                && !a.value().starts_with('#')
+            {
                 return Err("external SVG references are disabled".into());
             }
             if a.name() == "href"
                 && tag != "a"
+                && !embedded
                 && !ids.contains_key(a.value().trim_start_matches('#'))
             {
                 return Err("unresolved SVG href".into());
@@ -621,11 +831,7 @@ fn preflight(s: &str, has_fonts: bool) -> R<()> {
             if a.name().starts_with("on")
                 || matches!(
                     a.name(),
-                    "vector-effect"
-                        | "pathLength"
-                        | "transform-origin"
-                        | "transform-box"
-                        | "requiredExtensions"
+                    "pathLength" | "transform-origin" | "transform-box" | "requiredExtensions"
                 )
             {
                 return Err(format!("unsupported SVG attribute: {}", a.name()));
@@ -633,7 +839,6 @@ fn preflight(s: &str, has_fonts: bool) -> R<()> {
             if a.name() == "style" {
                 let css = a.value().to_ascii_lowercase();
                 if css.contains('\\')
-                    || css.contains("vector-effect")
                     || css.contains("animation")
                     || css.contains("transition")
                     || css.contains("transform:")
@@ -689,16 +894,97 @@ fn preflight(s: &str, has_fonts: bool) -> R<()> {
         Ok(())
     }
     expand(root, &ids, &mut Vec::new(), &mut 0, 0)?;
+    if !non_scaling.is_empty() && refs > 0 {
+        return Err("non-scaling strokes cannot be combined with use/marker expansion yet".into());
+    }
+    let source = if insertions.is_empty() {
+        None
+    } else {
+        let mut source = s.to_owned();
+        for (pos, value) in insertions.into_iter().rev() {
+            source.insert_str(pos, &value);
+        }
+        Some(source)
+    };
+    Ok(PreparedSvg {
+        non_scaling,
+        source,
+    })
+}
+fn validate_image_data(href: &str) -> R<()> {
+    use base64::Engine;
+    let (header, body) = href.split_once(',').ok_or("invalid embedded image URI")?;
+    let mime = header
+        .strip_prefix("data:")
+        .and_then(|h| h.strip_suffix(";base64"))
+        .ok_or("embedded images require base64 data URI")?;
+    if !matches!(
+        mime,
+        "image/png" | "image/jpeg" | "image/jpg" | "image/gif" | "image/webp" | "image/svg+xml"
+    ) {
+        return Err("unsupported embedded image MIME type".into());
+    }
+    let bytes = base64::engine::general_purpose::STANDARD
+        .decode(body.trim())
+        .map_err(|_| "invalid embedded image base64")?;
+    if bytes.len() > 1_048_576 {
+        return Err("embedded image byte budget exceeded".into());
+    }
+    if mime == "image/svg+xml" {
+        let src = std::str::from_utf8(&bytes).map_err(|_| "embedded SVG must be UTF-8")?;
+        // One level only: nested image resources and live text are forbidden.
+        if !preflight(src, false, false)?.non_scaling.is_empty() {
+            return Err("embedded SVG non-scaling stroke is unsupported".into());
+        }
+    } else {
+        let kind = imagesize::image_type(&bytes).map_err(|_| "invalid embedded raster image")?;
+        if !matches!(
+            (mime, kind),
+            ("image/png", imagesize::ImageType::Png)
+                | ("image/jpeg" | "image/jpg", imagesize::ImageType::Jpeg)
+                | ("image/gif", imagesize::ImageType::Gif)
+                | ("image/webp", imagesize::ImageType::Webp)
+        ) {
+            return Err("embedded image MIME does not match its bytes".into());
+        }
+        let size = imagesize::blob_size(&bytes).map_err(|_| "invalid embedded raster image")?;
+        if size.width == 0
+            || size.height == 0
+            || size.width > 8192
+            || size.height > 8192
+            || size.width.saturating_mul(size.height) > 16_777_216
+        {
+            return Err("embedded image pixel budget exceeded".into());
+        }
+    }
     Ok(())
 }
-pub(super) fn import_document(req: &SvgRequest) -> R<(Vec<Operand>, PaintRegistry)> {
+pub(super) struct ImportedDocument {
+    pub operands: Vec<Operand>,
+    pub paints: PaintRegistry,
+    pub retained: Option<RetainedDocument>,
+}
+pub(super) struct RetainedDocument {
+    pub svg: String,
+    pub width: f32,
+    pub height: f32,
+}
+pub(super) fn import_document(req: &SvgRequest) -> R<ImportedDocument> {
     if req.svg.len() > boolean::MAX_JSON_BYTES {
         return Err("SVG input too large".into());
     }
-    preflight(&req.svg, !req.fonts_base64.is_empty())?;
+    let prepared = preflight(
+        &req.svg,
+        !req.fonts_base64.is_empty(),
+        req.retain_appearance,
+    )?;
     let mut options = usvg::Options {
         image_href_resolver: usvg::ImageHrefResolver {
-            resolve_data: Box::new(|_, _, _| None),
+            resolve_data: if req.retain_appearance {
+                usvg::ImageHrefResolver::default_data_resolver()
+            } else {
+                Box::new(|_, _, _| None)
+            },
             resolve_string: Box::new(|_, _| None),
         },
         ..Default::default()
@@ -774,20 +1060,70 @@ pub(super) fn import_document(req: &SvgRequest) -> R<(Vec<Operand>, PaintRegistr
         }
         result
     });
-    let tree = usvg::Tree::from_str(&req.svg, &options).map_err(|e| e.to_string())?;
+    let tree = usvg::Tree::from_str(prepared.source.as_deref().unwrap_or(&req.svg), &options)
+        .map_err(|e| e.to_string())?;
     if missing.load(std::sync::atomic::Ordering::Relaxed) {
         return Err("SVG font or glyph could not be resolved from supplied fonts".into());
     }
     let mut registry = PaintRegistry::default();
-    registry.collect(tree.root(), &mut 0, 0)?;
+    if !req.retain_appearance {
+        registry.collect(tree.root(), &mut 0, 0)?;
+    }
     let mut state = State {
         req,
         segments: 0,
         visits: 0,
         clip_ops: 0,
         registry,
+        non_scaling: prepared.non_scaling,
+        seen_non_scaling: Default::default(),
     };
     let mut out = Vec::new();
     state.group(tree.root(), Affine::IDENTITY, 0, false, &mut out)?;
-    Ok((out, state.registry))
+    if state.seen_non_scaling != state.non_scaling {
+        return Err("non-scaling stroke identity lost during SVG normalization".into());
+    }
+    let retained = if req.retain_appearance {
+        let mut svg = tree.to_string(&usvg::WriteOptions {
+            id_prefix: Some("pf-src-".into()),
+            ..Default::default()
+        });
+        if !state.non_scaling.is_empty() {
+            let doc = Document::parse(&svg).map_err(|_| "invalid normalized SVG")?;
+            let mut positions = Vec::new();
+            for n in doc
+                .descendants()
+                .filter(|n| n.is_element() && n.tag_name().name() == "path")
+            {
+                if n.attribute("id")
+                    .and_then(|id| id.strip_prefix("pf-src-"))
+                    .is_some_and(|id| state.non_scaling.contains(id))
+                {
+                    positions.push(n.range().start + 5);
+                }
+            }
+            if positions.len() != state.non_scaling.len() {
+                return Err("non-scaling stroke identity lost during SVG serialization".into());
+            }
+            drop(doc);
+            for pos in positions.into_iter().rev() {
+                svg.insert_str(pos, " vector-effect=\"non-scaling-stroke\"");
+            }
+        }
+        if svg.len() > 8 * boolean::MAX_JSON_BYTES {
+            return Err("normalized SVG output budget exceeded".into());
+        }
+        Some(RetainedDocument {
+            svg,
+            width: tree.size().width(),
+            height: tree.size().height(),
+        })
+    } else {
+        None
+    };
+    Ok(ImportedDocument {
+        operands: out,
+        paints: state.registry,
+        retained,
+    })
 }

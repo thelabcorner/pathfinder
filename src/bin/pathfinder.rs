@@ -7,10 +7,10 @@ fn main() {
     let svg = args.as_slice() == ["--svg"];
     let raw_svg = args
         .first()
-        .is_some_and(|v| v == "--svg-xml" || v == "--svg-document")
+        .is_some_and(|v| v == "--svg-xml" || v == "--svg-document" || v == "--svg-appearance")
         && args.len() == 4;
     if !args.is_empty() && !boolean && !curves && !geometry && !svg && !raw_svg {
-        eprintln!("usage: pathfinder [--boolean|--curves|--geometry|--svg] or pathfinder --svg-xml/--svg-document <operation> <grid|curves> <tolerance>");
+        eprintln!("usage: pathfinder [--boolean|--curves|--geometry|--svg] or pathfinder --svg-xml/--svg-document/--svg-appearance <operation> <grid|curves> <tolerance>");
         std::process::exit(2);
     }
     let mut input = String::new();
@@ -56,7 +56,8 @@ fn execute_raw_svg(input: String, args: &[String]) -> Result<String, String> {
     };
     Ok(svg::execute(&SvgRequest {
         svg: input,
-        document: args[0] == "--svg-document",
+        document: args[0] != "--svg-xml",
+        retain_appearance: args[0] == "--svg-appearance",
         fonts_base64: Vec::new(),
         default_font_family: None,
         operation,

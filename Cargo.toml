@@ -12,6 +12,7 @@ crate-type = ["rlib", "cdylib"]
 [dependencies]
 base64 = "=0.23.1"
 i_overlay = { version = "=9.2.0", default-features = false }
+imagesize = "=0.15.0"
 kurbo = "=0.13.0"
 linesweeper = { version = "=0.5.0", default-features = false }
 num-bigint = "0.4"
@@ -20,6 +21,7 @@ num-traits = "0.2"
 roxmltree = "0.21.1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+simplecss = "=0.2.2"
 svgtypes = "0.16.1"
 usvg = { version = "=0.48.1", default-features = false, features = ["text"] }
 
