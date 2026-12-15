@@ -1,0 +1,14 @@
+{
+  "repository": "https://github.com/thelabcorner/zoomport",
+  "commit": "df030a37364561b485eb27c03280d6b8ef444cb7",
+  "version": "0.1.0",
+  "files": {
+    "LICENSE": "e375260449b7eadce4ffe8b5c6e5b7ce6d6f405a2aa8c5c727f0fe6851329737",
+    "core/index.ts": "67247b9da1db37607652b4b2f910b3c58fa3fd68637ac68d942973328d65c29a",
+    "core/math.ts": "2c1cf3e531d93f34dc0244a16d751e7e0126286906e34cb7b8e21bd59d71297b",
+    "core/camera.ts": "fe96a6bac5a12407504ff62eab8f8581d5e4856ec19a87667a88ebb0c3a9bf3d",
+    "core/scene.ts": "9f38466b7a197edb30eb10da7071fcc3820604eaa131acf6d2dfe4a31761aef1",
+    "dom/input.ts": "c41f33fa8f6e3e36013ad44b446fd086420153d31ad4f42fcb6599fcb854b559",
+    "dom/adapters.ts": "0ad583125a3b67a75ee32f7ac46cb2eae32f4d3a17331cabf53eae77063ee518"
+  }
+}

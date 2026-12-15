@@ -14,7 +14,18 @@
     "noEmit": true,
     "types": [
       "vite/client"
-    ]
+    ],
+    "paths": {
+      "@zoomport/core": [
+        "./vendor/zoomport/core/index.ts"
+      ],
+      "@zoomport/dom/input": [
+        "./vendor/zoomport/dom/input.ts"
+      ],
+      "@zoomport/dom/adapters": [
+        "./vendor/zoomport/dom/adapters.ts"
+      ]
+    }
   },
   "include": [
     "src"

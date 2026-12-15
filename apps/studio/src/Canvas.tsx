@@ -1,109 +1,173 @@
-import {useLayoutEffect,useMemo,useRef,useState} from "react";
+import {useEffect,useLayoutEffect,useMemo,useRef,useState} from "react";
+import type {PointerEvent as PE,ReactNode} from "react";
 import {SVGPathData} from "svg-pathdata";
 import type {SVGCommand} from "svg-pathdata";
-import type {PointerEvent as PE} from "react";
-import {rect,ellipse,shape,transform,svgDoc,svgView,stageSvg,cubicD,type Shape,type Scene,type Cubic,type Point} from "./model";
+import type {CameraController} from "@zoomport/core";
+import {clientToWorld,navigationOwns,useCamera,useViewport} from "./viewport";
+import {rect,ellipse,shape,transform,svgView,stageSvg,cubicD,type Shape,type Scene,type Cubic,type Point} from "./model";
 export type Tool="select"|"direct"|"rectangle"|"ellipse"|"line"|"pen"|"hand";
 export type View="input"|"overlay"|"result"|"split"|"outline";
-export type Camera={x:number;y:number;zoom:number};
-type Props={scene:Scene;selection:string[];setSelection:(ids:string[])=>void;tool:Tool;view:View;resultSvg?:string;camera:Camera;setCamera:(c:Camera)=>void;onPreview:(scene:Scene)=>void;onCommit:(scene:Scene,before?:Scene)=>void;onTool:(t:Tool)=>void;grid:boolean;showRulers:boolean;snap:boolean;space:boolean;onZoom:(n:number)=>void;};
-const snapTo=(v:number,s:boolean)=>s?Math.round(v/10)*10:v;
-type Gesture={kind:"move"|"pan"|"draw"|"marquee"|"scale"|"rotate"|"anchor";start:Point;original:Scene;ids:string[];camera:Camera;handle?:Point;id?:string;screen?:Point;commands?:SVGCommand[];commandIndex?:number;coordinate?:""|"1"|"2";matrix?:DOMMatrix};
-function editableCommands(d:string):SVGCommand[]{try{const commands=new SVGPathData(d).toAbs().normalizeHVZ(true,true,false).normalizeST().qtToC().aToC().commands;return commands.length<=256?commands:[];}catch{return [];}}
-function bounds(s:Shape,el:SVGPathElement|null):{x:number;y:number;w:number;h:number}|null{
- if(!el)return null;try{const b=el.getBBox();return{x:b.x,y:b.y,w:b.width,h:b.height};}catch{return null;}
+type Props={scene:Scene;selection:string[];setSelection:(ids:string[])=>void;tool:Tool;view:View;resultSvg?:string;camera:CameraController;onPreview:(scene:Scene)=>void;onCommit:(scene:Scene,before?:Scene,priorSelection?:string[])=>void;onTool:(t:Tool)=>void;grid:boolean;showRulers:boolean;snap:boolean;space:boolean;touchEdit:boolean;onContext?:(position:{x:number;y:number})=>void};
+type B={x:number;y:number;w:number;h:number};
+type Frame={box:B;matrix:DOMMatrix;single?:Shape};
+type Node={p:Point;in?:Point;out?:Point};
+type Gesture={kind:"move"|"draw"|"marquee"|"resize"|"rotate"|"anchor"|"pen"|"split";pointer:number;start:Point;original:Scene;selection:string[];ids:string[];moved:boolean;next?:Scene;frame?:Frame;handle?:Point;id?:string;index?:number;coord?:""|"1"|"2";commands?:SVGCommand[];copies?:Shape[];penBefore?:Node[];draft?:Shape;marquee?:B;clickId?:string;splitBefore?:number};
+const add=(a:Point,b:Point):Point=>[a[0]+b[0],a[1]+b[1]],sub=(a:Point,b:Point):Point=>[a[0]-b[0],a[1]-b[1]],mul=(a:Point,n:number):Point=>[a[0]*n,a[1]*n],dist=(a:Point,b:Point)=>Math.hypot(...sub(a,b));
+const clamp=(v:number,min:number,max:number)=>Math.max(min,Math.min(max,v));
+const matrix=(s:Shape)=>new DOMMatrix().translate(s.x,s.y).rotate(s.angle).scale(s.sx,s.sy);
+const map=(m:DOMMatrix,p:Point):Point=>{const q=new DOMPoint(...p).matrixTransform(m);return[q.x,q.y];};
+const corners=(b:B):Point[]=>[[b.x,b.y],[b.x+b.w,b.y],[b.x+b.w,b.y+b.h],[b.x,b.y+b.h]];
+const boxOf=(ps:Point[]):B=>{const xs=ps.map(p=>p[0]),ys=ps.map(p=>p[1]),x=Math.min(...xs),y=Math.min(...ys);return{x,y,w:Math.max(...xs)-x,h:Math.max(...ys)-y};};
+const cache=new Map<string,B|null>();
+function bounds(d:string):B|null{if(cache.has(d))return cache.get(d)!;let result:B|null=null;try{const b=new SVGPathData(d).getBounds();if([b.minX,b.minY,b.maxX,b.maxY].every(Number.isFinite))result={x:b.minX,y:b.minY,w:b.maxX-b.minX,h:b.maxY-b.minY};}catch{}if(cache.size>=512)cache.delete(cache.keys().next().value!);cache.set(d,result);return result;}
+function worldBounds(s:Shape){const b=bounds(s.d);return b?boxOf(corners(b).map(p=>map(matrix(s),p))):null;}
+function selectionFrame(shapes:Shape[],ids:string[]):Frame|null{
+ const list=shapes.filter(s=>ids.includes(s.id)&&!s.hidden&&!s.locked);
+ if(list.length===1){const b=bounds(list[0].d);if(b)return{box:b,matrix:matrix(list[0]),single:list[0]};}
+ const pts=list.flatMap(s=>{const b=worldBounds(s);return b?corners(b):[];});return pts.length?{box:boxOf(pts),matrix:new DOMMatrix()}:null;
+}
+export function selectionBounds(scene:Scene,ids:string[]){const pts=scene.shapes.filter(s=>ids.includes(s.id)&&!s.hidden).flatMap(s=>{const b=worldBounds(s);return b?corners(b):[];});if(!pts.length)return null;const b=boxOf(pts);return{x:b.x,y:b.y,width:Math.max(b.w,1),height:Math.max(b.h,1)};}
+
+export type SelectionMetric="x"|"y"|"width"|"height"|"angle";
+export function selectionMetrics(scene:Scene,ids:string[]){
+ const f=selectionFrame(scene.shapes,ids);if(!f)return null;const b=f.box,p=map(f.matrix,[b.x,b.y]);
+ return {x:p[0],y:p[1],width:b.w*(f.single?.sx??1),height:b.h*(f.single?.sy??1),angle:f.single?.angle??0,group:!f.single};
+}
+export function setSelectionMetric(scene:Scene,ids:string[],key:SelectionMetric,value:number):Scene{
+ const f=selectionFrame(scene.shapes,ids),v=selectionMetrics(scene,ids);if(!f||!v||!Number.isFinite(value))return scene;
+ const isSelected=(s:Shape)=>ids.includes(s.id)&&!s.hidden&&!s.locked;
+ const anchor:Point=[v.x,v.y],b=f.box,center=map(f.matrix,[b.x+b.w/2,b.y+b.h/2]);
+ if(key==="x"||key==="y"){const delta=value-v[key];return {...scene,shapes:scene.shapes.map(s=>isSelected(s)?{...s,[key]:s[key]+delta}:s)};}
+ if(key==="angle"){const delta=value-v.angle,m=new DOMMatrix().translate(...center).rotate(delta).translate(-center[0],-center[1]);return {...scene,shapes:scene.shapes.map(s=>{if(!isSelected(s))return s;const q=map(m,[s.x,s.y]);return{...s,x:q[0],y:q[1],angle:s.angle+delta};})};}
+ if(v[key]<1e-9)return scene;
+ if(f.single){const s=f.single,r=value/v[key],sx=key==="width"?clamp(s.sx*r,.01,100):s.sx,sy=key==="height"?clamp(s.sy*r,.01,100):s.sy,offset=map(new DOMMatrix().rotate(s.angle).scale(sx,sy),[b.x,b.y]);return{...scene,shapes:scene.shapes.map(item=>item.id===s.id?{...s,sx,sy,x:anchor[0]-offset[0],y:anchor[1]-offset[1]}:item)};}
+ const selected=scene.shapes.filter(isSelected),min=Math.max(...selected.map(s=>Math.max(.01/s.sx,.01/s.sy))),max=Math.min(...selected.map(s=>Math.min(100/s.sx,100/s.sy))),r=clamp(value/v[key],min,max);
+ return{...scene,shapes:scene.shapes.map(s=>isSelected(s)?{...s,sx:s.sx*r,sy:s.sy*r,x:anchor[0]+(s.x-anchor[0])*r,y:anchor[1]+(s.y-anchor[1])*r}:s)};
+}
+
+const commandsFor=(d:string):SVGCommand[]=>{try{const c=new SVGPathData(d).toAbs().normalizeHVZ(true,true,false).normalizeST().qtToC().aToC().commands;return c.length<=256?c:[];}catch{return[];}};
+function editAnchor(g:Gesture,q:Point,snap:boolean,shift:boolean):Scene{
+ const s=g.original.shapes.find(s=>s.id===g.id);if(!s||!g.commands||g.index===undefined)return g.original;
+ const m=matrix(s),inv=m.inverse(),commands=g.commands.map(c=>({...c})),records=commands as unknown as Record<string,number>[],i=g.index,k=g.coord??"",c=records[i],from:Point=[c["x"+k],c["y"+k]];
+ let target=add(from,sub(map(inv,q),map(inv,g.start)));
+ if(shift){const d=sub(target,from);target=Math.abs(d[0])>=Math.abs(d[1])?[target[0],from[1]]:[from[0],target[1]];}
+ if(snap){const w=map(m,target);target=map(inv,[Math.round(w[0]/10)*10,Math.round(w[1]/10)*10]);}
+ const delta=sub(target,from);c["x"+k]=target[0];c["y"+k]=target[1];
+ if(!k){const control=(r:Record<string,number>|undefined,k:string)=>{if(r&&("x"+k)in r){r["x"+k]+=delta[0];r["y"+k]+=delta[1];}};control(c,"2");control(records[i+1],"1");
+  let first=i;while(first>0&&commands[first].type!==SVGPathData.MOVE_TO)first--;
+  let last=first+1;while(last<commands.length&&commands[last].type!==SVGPathData.MOVE_TO&&commands[last].type!==SVGPathData.CLOSE_PATH)last++;
+  if(commands[last]?.type===SVGPathData.CLOSE_PATH&&last>first+1){const other=i===first?last-1:i===last-1?first:-1,r=records[other];if(r&&dist([r.x,r.y],from)<1e-7){r.x+=delta[0];r.y+=delta[1];if(other===first)control(records[first+1],"1");else control(r,"2");}}
+ }
+ return{...g.original,shapes:g.original.shapes.map(v=>v.id===s.id?{...v,d:SVGPathData.encode(commands)}:v)};
+}
+type Guide={axis:0|1;value:number};
+function snapMove(scene:Scene,ids:string[],delta:Point,scale:number,axis?:0|1){
+ const b=selectionBounds(scene,ids),guides:Guide[]=[],out:[number,number]=[...delta];if(!b)return{delta,guides};
+ const candidates:[number[],number[]]=[[0,400,800],[0,280,560]];
+ for(const s of scene.shapes){if(ids.includes(s.id)||s.hidden)continue;const q=worldBounds(s);if(q){candidates[0].push(q.x,q.x+q.w/2,q.x+q.w);candidates[1].push(q.y,q.y+q.h/2,q.y+q.h);}}
+ const anchors=[[b.x,b.x+b.width/2,b.x+b.width],[b.y,b.y+b.height/2,b.y+b.height]];
+ for(const k of [0,1]as const){if(axis!==undefined&&axis!==k)continue;let best=6/scale,target:number|undefined,offset=0;for(const a of anchors[k])for(const c of candidates[k]){const d=c-(a+delta[k]);if(Math.abs(d)<best){best=Math.abs(d);offset=d;target=c;}}
+  if(target===undefined){const grid=Math.round((anchors[k][0]+delta[k])/10)*10,d=grid-(anchors[k][0]+delta[k]);if(Math.abs(d)<=6/scale){target=grid;offset=d;}}
+  if(target!==undefined){out[k]+=offset;guides.push({axis:k,value:target});}}
+ return{delta:out as Point,guides};
+}
+function resize(g:Gesture,q:Point,alt:boolean,shift:boolean):Scene{
+ const f=g.frame!,h=g.handle!,b=f.box,pivot:Point=[alt?b.x+b.w/2:h[0]===0?b.x+b.w:h[0]===1?b.x:b.x+b.w/2,alt?b.y+b.h/2:h[1]===0?b.y+b.h:h[1]===1?b.y:b.y+b.h/2],handle:Point=[b.x+b.w*h[0],b.y+b.h*h[1]],fixed=map(f.matrix,pivot),old=map(f.matrix,handle),target=add(old,sub(q,g.start));
+ if(f.single){const s=f.single,v=map(new DOMMatrix().rotate(-s.angle),sub(target,fixed)),d=sub(handle,pivot);let sx=h[0]===.5||Math.abs(d[0])<1e-9?s.sx:clamp(v[0]/d[0],.01,100),sy=h[1]===.5||Math.abs(d[1])<1e-9?s.sy:clamp(v[1]/d[1],.01,100);
+  if(shift){const r=h[0]===.5?sy/s.sy:h[1]===.5?sx/s.sx:Math.abs(sx/s.sx-1)>Math.abs(sy/s.sy-1)?sx/s.sx:sy/s.sy;sx=clamp(s.sx*r,.01,100);sy=clamp(s.sy*r,.01,100);}
+  const offset=map(new DOMMatrix().rotate(s.angle).scale(sx,sy),pivot);return{...g.original,shapes:g.original.shapes.map(v=>v.id===s.id?{...s,sx,sy,x:fixed[0]-offset[0],y:fixed[1]-offset[1]}:v)};
+ }
+ const d=sub(old,fixed),v=sub(target,fixed),selected=g.original.shapes.filter(s=>g.ids.includes(s.id)),r=clamp((v[0]*d[0]+v[1]*d[1])/Math.max(1e-12,d[0]*d[0]+d[1]*d[1]),Math.max(...selected.map(s=>Math.max(.01/s.sx,.01/s.sy))),Math.min(...selected.map(s=>Math.min(100/s.sx,100/s.sy))));
+ return{...g.original,shapes:g.original.shapes.map(s=>g.ids.includes(s.id)?{...s,sx:s.sx*r,sy:s.sy*r,x:fixed[0]+(s.x-fixed[0])*r,y:fixed[1]+(s.y-fixed[1])*r}:s)};
+}
+function penPath(nodes:Node[],closed:boolean){if(!nodes.length)return"";const p=(v:Point)=>v.join(" "),seg=(a:Node,b:Node)=>a.out||b.in?"C"+p(a.out??a.p)+" "+p(b.in??b.p)+" "+p(b.p):"L"+p(b.p);let d="M"+p(nodes[0].p);for(let i=1;i<nodes.length;i++)d+=seg(nodes[i-1],nodes[i]);if(closed)d+=seg(nodes.at(-1)!,nodes[0])+"Z";return d;}
+function Glyph({p,children}:{p:Point;children:ReactNode}){return <g transform={"translate("+p.join(" ")+")"}><g className="screen-fixed">{children}</g></g>;}
+function Rulers({camera,size}:{camera:CameraController;size:{width:number;height:number}}){
+ const c=useCamera(camera),raw=60/c.scale,pow=Math.pow(10,Math.floor(Math.log10(raw))),step=([1,2,5,10].find(n=>n*pow>=raw)??10)*pow;
+ const ticks=(offset:number,extent:number)=>{const list:{v:number;s:number}[]=[];for(let v=Math.ceil(-offset/c.scale/step)*step;v<=(extent-offset)/c.scale&&list.length<200;v+=step)list.push({v,s:offset+v*c.scale});return list;};
+ const fmt=(v:number)=>String(Math.round(v*1000)/1000);
+ return <g className="rulers" pointerEvents="none"><rect width={size.width} height="19"/><rect width="20" height={size.height}/>{ticks(c.x,size.width).filter(t=>t.s>22).map(t=><g key={t.v}><path d={"M"+t.s+" 14v5"}/><text x={t.s+3} y="11">{fmt(t.v)}</text></g>)}{ticks(c.y,size.height).filter(t=>t.s>20).map(t=><g key={t.v}><path d={"M15 "+t.s+"h5"}/><text transform={"translate(10 "+(t.s+4)+") rotate(-90)"}>{fmt(t.v)}</text></g>)}</g>;
 }
 export function Canvas(p:Props){
- const host=useRef<HTMLDivElement>(null),svg=useRef<SVGSVGElement>(null),art=useRef<SVGGElement>(null),paths=useRef(new Map<string,SVGPathElement>()),gesture=useRef<Gesture|null>(null),latest=useRef(p.scene);
- const [size,setSize]=useState({w:900,h:650}),[draft,setDraft]=useState<Shape|null>(null),[marquee,setMarquee]=useState<{x:number;y:number;w:number;h:number}|null>(null),[boxes,setBoxes]=useState<Record<string,{x:number;y:number;w:number;h:number}>>({}),[pen,setPen]=useState<Point[]>([]);
- latest.current=p.scene;
- useLayoutEffect(()=>{const el=host.current;if(!el)return;const ro=new ResizeObserver(([r])=>setSize({w:r.contentRect.width,h:r.contentRect.height}));ro.observe(el);return()=>ro.disconnect();},[]);
- useLayoutEffect(()=>{const next:typeof boxes={};for(const s of p.scene.shapes){if(p.selection.includes(s.id)){const b=bounds(s,paths.current.get(s.id)??null);if(b)next[s.id]=b;}}setBoxes(next);},[p.scene,p.selection,p.view]);
- const fit=Math.max(.08,Math.min((size.w-80)/800,(size.h-108)/560));
- const scale=fit*p.camera.zoom, tx=(size.w-800*scale)/2+p.camera.x,ty=(size.h-560*scale)/2+p.camera.y;
- const pos=(e:{clientX:number;clientY:number}):Point=>{const m=art.current?.getScreenCTM();if(!m)return[0,0];const q=new DOMPoint(e.clientX,e.clientY).matrixTransform(m.inverse());return[q.x,q.y];};
- const screen=(e:{clientX:number;clientY:number}):Point=>[e.clientX,e.clientY];
- const capture=(e:PE)=>svg.current?.setPointerCapture(e.pointerId);
- const beginAnchor=(e:PE,s:Shape,commands:SVGCommand[],index:number,coordinate:""|"1"|"2")=>{e.stopPropagation();if(s.locked)return;const matrix=paths.current.get(s.id)?.getScreenCTM();if(!matrix)return;gesture.current={kind:"anchor",start:pos(e),original:p.scene,ids:[s.id],camera:p.camera,id:s.id,commands,commandIndex:index,coordinate,matrix:matrix.inverse()};capture(e);};
- const begin=(e:PE,id?:string,kind?:"scale"|"rotate",handle?:Point)=>{
-  if(e.button!==0&&e.button!==1)return;e.stopPropagation();const q=pos(e),s=screen(e);
-  if(p.space||p.tool==="hand"||e.button===1){gesture.current={kind:"pan",start:q,screen:s,original:p.scene,ids:[],camera:p.camera};capture(e);return;}
-  if(kind&&id){gesture.current={kind,start:q,original:p.scene,ids:[id],camera:p.camera,handle,id};capture(e);return;}
-  if(p.tool==="pen"){const next:[number,number]=[snapTo(q[0],p.snap),snapTo(q[1],p.snap)];setPen(a=>[...a,next]);return;}
-  if(["rectangle","ellipse","line"].includes(p.tool)){gesture.current={kind:"draw",start:[snapTo(q[0],p.snap),snapTo(q[1],p.snap)],original:p.scene,ids:[],camera:p.camera};capture(e);return;}
-  if(id){const item=p.scene.shapes.find(s=>s.id===id);if(!item||item.locked)return;const toggle=e.shiftKey||e.ctrlKey||e.metaKey;
-   const ids=toggle?(p.selection.includes(id)?p.selection.filter(i=>i!==id):[...p.selection,id]):p.selection.includes(id)?p.selection:[id];
-   p.setSelection(ids);if(ids.includes(id)){gesture.current={kind:"move",start:q,original:p.scene,ids,camera:p.camera};capture(e);}return;
-  }
-  if(!e.shiftKey)p.setSelection([]);gesture.current={kind:"marquee",start:q,original:p.scene,ids:e.shiftKey?p.selection:[],camera:p.camera};capture(e);
+ const host=useRef<HTMLDivElement>(null),art=useRef<SVGGElement>(null),gesture=useRef<Gesture|null>(null),latest=useRef(p),raf=useRef(0),pending=useRef<{q:Point;alt:boolean;shift:boolean}|null>(null),touches=useRef(new Set<number>()),tap=useRef<{id:number;screen:Point;shape?:string}|null>(null);latest.current=p;
+ const [draft,setDraft]=useState<Shape|null>(null),[marquee,setMarquee]=useState<B|null>(null),[guides,setGuides]=useState<Guide[]>([]),[pen,setPen]=useState<Node[]>([]),[hover,setHover]=useState<Point|null>(null),[split,setSplit]=useState(400),[dragging,setDragging]=useState(false),penRef=useRef<Node[]>([]);
+ const size=useViewport(p.camera,host,art,{pan:p.space||p.tool==="hand",touchEdit:p.touchEdit,editing:()=>!!gesture.current});
+ const pos=(e:{clientX:number;clientY:number}):Point=>{const q=clientToWorld(p.camera,host.current!,e);return[q.x,q.y];};
+ const frame=useMemo(()=>selectionFrame(p.scene.shapes,p.selection),[p.scene.shapes,p.selection]);
+ const previewPaths=useMemo(()=>{if(!p.resultSvg)return[];const doc=new DOMParser().parseFromString(p.resultSvg,"image/svg+xml");if(doc.querySelector("defs,g,svg svg"))return[];return Array.from(doc.querySelectorAll("path"),el=>({d:el.getAttribute("d")??"",transform:el.getAttribute("transform")??undefined}));},[p.resultSvg]);
+ const previewUrl=useMemo(()=>p.resultSvg?svgView(stageSvg(p.resultSvg)):"",[p.resultSvg]),sourceUrl=useMemo(()=>p.scene.source?svgView(p.scene.source):"",[p.scene.source]);
+ const input=p.view!=="result",output=p.view!=="input"&&!!p.resultSvg,editable=input&&!p.scene.source&&p.view!=="split";
+ const snapPoint=(q:Point):Point=>p.snap?[Math.round(q[0]/10)*10,Math.round(q[1]/10)*10]:q;
+ const clearFrame=()=>{if(raf.current)cancelAnimationFrame(raf.current);raf.current=0;pending.current=null;};
+ const updatePen=(nodes:Node[])=>{penRef.current=nodes;setPen(nodes);};
+ const finishPen=(closed:boolean)=>{const nodes=penRef.current;if(nodes.length>=(closed?3:2)){const item=shape("Path",penPath(nodes,closed),closed?"#c5ed45":"none",closed?{}:{stroke:"#29292d",strokeWidth:3});const cur=latest.current;cur.onCommit({...cur.scene,shapes:[...cur.scene.shapes,item]});cur.setSelection([item.id]);cur.onTool("select");}updatePen([]);setHover(null);};
+ const resetVisual=()=>{setDraft(null);setMarquee(null);setGuides([]);setDragging(false);};
+ const cancel=()=>{clearFrame();const g=gesture.current;gesture.current=null;if(g){if(g.next)latest.current.onPreview(g.original);latest.current.setSelection(g.selection);if(g.penBefore)updatePen(g.penBefore);if(g.splitBefore!==undefined)setSplit(g.splitBefore);try{if(host.current?.hasPointerCapture(g.pointer))host.current.releasePointerCapture(g.pointer);}catch{}}resetVisual();};
+ const begin=(e:PE,id?:string,extra?:Partial<Gesture>)=>{
+  if(e.button!==0&&e.button!==1)return;const pan=p.space||p.tool==="hand";
+  if(e.pointerType==="touch"){touches.current.add(e.pointerId);if(touches.current.size>1){tap.current=null;if(gesture.current)cancel();}}
+  if(navigationOwns(e,pan,p.touchEdit)){if(e.pointerType==="touch"&&!pan&&touches.current.size===1)tap.current={id:e.pointerId,screen:[e.clientX,e.clientY],shape:id};return;}
+  if(gesture.current||e.pointerType==="touch"&&touches.current.size>1)return;e.stopPropagation();host.current?.focus({preventScroll:true});p.camera.stop();const q=pos(e),g:Gesture={kind:"marquee",pointer:e.pointerId,start:q,original:p.scene,selection:p.selection,ids:[],moved:false,...extra};
+  if(extra?.kind==="split")g.splitBefore=split;
+  else if(!editable)return;
+  else if(extra?.kind==="anchor"||extra?.kind==="resize"||extra?.kind==="rotate"){}
+  else if(p.tool==="pen"){if(penRef.current.length>=3&&dist(q,penRef.current[0].p)*p.camera.getSnapshot().scale<=10){finishPen(true);return;}if(penRef.current.length&&dist(q,penRef.current.at(-1)!.p)*p.camera.getSnapshot().scale<4)return;g.kind="pen";g.penBefore=penRef.current;g.start=snapPoint(q);updatePen([...penRef.current,{p:g.start}]);}
+  else if(["rectangle","ellipse","line"].includes(p.tool)){g.kind="draw";g.start=snapPoint(q);}
+  else if(id){const s=p.scene.shapes.find(v=>v.id===id);if(!s||s.locked)return;const toggle=e.shiftKey||e.ctrlKey||e.metaKey,ids=toggle?(p.selection.includes(id)?p.selection.filter(v=>v!==id):[...p.selection,id]):p.selection.includes(id)?p.selection:[id];p.setSelection(ids);if(!ids.includes(id))return;g.kind="move";g.ids=ids.filter(id=>p.scene.shapes.some(s=>s.id===id&&!s.locked&&!s.hidden));g.clickId=!toggle&&!e.altKey?id:undefined;if(e.altKey)g.copies=p.scene.shapes.filter(s=>g.ids.includes(s.id)).map(s=>({...s,id:crypto.randomUUID(),name:s.name+" copy"}));}
+  else{g.ids=e.shiftKey?p.selection:[];}
+  gesture.current=g;try{host.current?.setPointerCapture(e.pointerId);}catch{}
  };
- const move=(e:PE)=>{const g=gesture.current;if(!g)return;const q=pos(e),dx=q[0]-g.start[0],dy=q[1]-g.start[1];
-  if(g.kind==="pan"){p.setCamera({...g.camera,x:g.camera.x+e.clientX-g.screen![0],y:g.camera.y+e.clientY-g.screen![1]});return;}
-  if(g.kind==="anchor"&&g.commands&&g.matrix&&g.commandIndex!==undefined){const q=new DOMPoint(e.clientX,e.clientY).matrixTransform(g.matrix);const commands=g.commands.map(c=>({...c}));const cmd=commands[g.commandIndex] as unknown as Record<string,number>;cmd["x"+g.coordinate]=snapTo(q.x,p.snap);cmd["y"+g.coordinate]=snapTo(q.y,p.snap);const next={...g.original,shapes:g.original.shapes.map(s=>s.id===g.id?{...s,d:SVGPathData.encode(commands)}:s)};latest.current=next;p.onPreview(next);return;}
-  if(g.kind==="move"){const deltaX=snapTo(dx,p.snap),deltaY=snapTo(dy,p.snap);p.onPreview({...g.original,shapes:g.original.shapes.map(s=>g.ids.includes(s.id)&&!s.locked?{...s,x:s.x+deltaX,y:s.y+deltaY}:s)});return;}
-  if(g.kind==="scale"||g.kind==="rotate"){const item=g.original.shapes.find(s=>s.id===g.id);if(!item||!g.handle)return;
-   const [cx,cy]=g.handle;let patch:Partial<Shape>;
-   if(g.kind==="rotate"){const a=Math.atan2(g.start[1]-cy,g.start[0]-cx),b=Math.atan2(q[1]-cy,q[0]-cx);const d=b-a,cos=Math.cos(d),sin=Math.sin(d),x=item.x-cx,y=item.y-cy;patch={angle:item.angle+d*180/Math.PI,x:cx+cos*x-sin*y,y:cy+sin*x+cos*y};}
-   else{const a=Math.hypot(g.start[0]-cx,g.start[1]-cy),b=Math.hypot(q[0]-cx,q[1]-cy),ratio=Math.max(.03,Math.min(20,b/Math.max(a,.01)));patch={sx:item.sx*ratio,sy:item.sy*ratio,x:cx+(item.x-cx)*ratio,y:cy+(item.y-cy)*ratio};}
-   p.onPreview({...g.original,shapes:g.original.shapes.map(s=>s.id===g.id?{...s,...patch}:s)});return;
-  }
-  const x=Math.min(g.start[0],q[0]),y=Math.min(g.start[1],q[1]),w=Math.abs(q[0]-g.start[0]),h=Math.abs(q[1]-g.start[1]);
-  if(g.kind==="marquee"){setMarquee({x,y,w,h});return;}
-  if(g.kind==="draw"){const end:Point=[snapTo(q[0],p.snap),snapTo(q[1],p.snap)];const X=Math.min(g.start[0],end[0]),Y=Math.min(g.start[1],end[1]),W=Math.max(.1,Math.abs(end[0]-g.start[0])),H=Math.max(.1,Math.abs(end[1]-g.start[1]));
-   const d=p.tool==="ellipse"?ellipse(X+W/2,Y+H/2,W/2,H/2):p.tool==="line"?`M${g.start[0]} ${g.start[1]}L${end[0]} ${end[1]}`:rect(X,Y,W,H);
-   setDraft(shape(p.tool==="ellipse"?"Ellipse":p.tool==="line"?"Line":"Rectangle",d,p.tool==="line"?"none":"#c5ed45",p.tool==="line"?{stroke:"#29292d",strokeWidth:4}:{}));
-  }
+ const process=({q,alt,shift}:{q:Point;alt:boolean;shift:boolean})=>{
+  const g=gesture.current;if(!g)return;let delta=sub(q,g.start);
+  if(!g.moved&&dist(q,g.start)*p.camera.getSnapshot().scale<3&&g.kind!=="split")return;
+  if(!g.moved){g.moved=true;setDragging(true);if(g.copies)p.setSelection(g.copies.map(s=>s.id));}
+  if(g.kind==="move"){let axis:0|1|undefined;if(shift){axis=Math.abs(delta[0])>=Math.abs(delta[1])?0:1;delta=axis===0?[delta[0],0]:[0,delta[1]];}if(p.snap){const v=snapMove(g.original,g.ids,delta,p.camera.getSnapshot().scale,axis);delta=v.delta;setGuides(v.guides);}else setGuides([]);const translate=(s:Shape)=>({...s,x:s.x+delta[0],y:s.y+delta[1]});g.next={...g.original,shapes:g.copies?[...g.original.shapes,...g.copies.map(translate)]:g.original.shapes.map(s=>g.ids.includes(s.id)?translate(s):s)};}
+  else if(g.kind==="resize")g.next=resize(g,q,alt,shift);
+  else if(g.kind==="rotate"){const f=g.frame!,center=map(f.matrix,[f.box.x+f.box.w/2,f.box.y+f.box.h/2]);let a=Math.atan2(q[1]-center[1],q[0]-center[0])-Math.atan2(g.start[1]-center[1],g.start[0]-center[0]);if(shift)a=Math.round(a/(Math.PI/12))*Math.PI/12;g.next={...g.original,shapes:g.original.shapes.map(s=>{if(!g.ids.includes(s.id))return s;const v=map(new DOMMatrix().translate(...center).rotate(a*180/Math.PI).translate(-center[0],-center[1]),[s.x,s.y]);return{...s,x:v[0],y:v[1],angle:s.angle+a*180/Math.PI};})};}
+  else if(g.kind==="anchor")g.next=editAnchor(g,q,p.snap,shift);
+  else if(g.kind==="split"){setSplit(clamp(q[0],20,780));return;}
+  else if(g.kind==="pen"){let end=q;if(shift){const d=sub(q,g.start),a=Math.round(Math.atan2(d[1],d[0])/(Math.PI/4))*Math.PI/4,r=Math.hypot(...d);end=add(g.start,[Math.cos(a)*r,Math.sin(a)*r]);}updatePen([...(g.penBefore??[]),{p:g.start,out:end,in:sub(mul(g.start,2),end)}]);return;}
+  else if(g.kind==="marquee"){g.marquee=boxOf([g.start,q]);setMarquee(g.marquee);return;}
+  else if(g.kind==="draw"){let end=snapPoint(q),dx=end[0]-g.start[0],dy=end[1]-g.start[1];if(shift){if(p.tool==="line"){const a=Math.round(Math.atan2(dy,dx)/(Math.PI/4))*Math.PI/4,r=Math.hypot(dx,dy);dx=Math.cos(a)*r;dy=Math.sin(a)*r;}else{const n=Math.max(Math.abs(dx),Math.abs(dy));dx=Math.sign(dx||1)*n;dy=Math.sign(dy||1)*n;}end=add(g.start,[dx,dy]);}const start=alt?sub(g.start,[dx,dy]):g.start,b=boxOf([start,end]),w=Math.max(.1,b.w),h=Math.max(.1,b.h),d=p.tool==="ellipse"?ellipse(b.x+w/2,b.y+h/2,w/2,h/2):p.tool==="line"?"M"+start.join(" ")+"L"+end.join(" "):rect(b.x,b.y,w,h);g.draft=g.draft?{...g.draft,d}:shape(p.tool==="ellipse"?"Ellipse":p.tool==="line"?"Line":"Rectangle",d,p.tool==="line"?"none":"#c5ed45",p.tool==="line"?{stroke:"#29292d",strokeWidth:3}:{});setDraft(g.draft);return;}
+  if(g.next)p.onPreview(g.next);
  };
- const end=(e:PE)=>{const g=gesture.current;gesture.current=null;if(!g)return;
-  if(svg.current?.hasPointerCapture(e.pointerId))svg.current.releasePointerCapture(e.pointerId);
-  if(g.kind==="move"||g.kind==="scale"||g.kind==="rotate"||g.kind==="anchor")p.onCommit(latest.current,g.original);
-  if(g.kind==="draw"&&draft){p.onCommit({...g.original,shapes:[...g.original.shapes,draft]});p.setSelection([draft.id]);p.onTool("select");}
-  if(g.kind==="marquee"&&marquee){const m=marquee;const ids=p.scene.shapes.filter(s=>{if(s.hidden||s.locked)return false;const el=paths.current.get(s.id);const matrix=el?.getCTM(),root=art.current?.getCTM();if(!el||!matrix||!root)return false;const b=el.getBBox(),t=root.inverse().multiply(matrix);const points=[[b.x,b.y],[b.x+b.width,b.y],[b.x+b.width,b.y+b.height],[b.x,b.y+b.height]].map(([x,y])=>new DOMPoint(x,y).matrixTransform(t));const minX=Math.min(...points.map(v=>v.x)),maxX=Math.max(...points.map(v=>v.x)),minY=Math.min(...points.map(v=>v.y)),maxY=Math.max(...points.map(v=>v.y));return maxX>=m.x&&minX<=m.x+m.w&&maxY>=m.y&&minY<=m.y+m.h;}).map(s=>s.id);p.setSelection([...new Set([...g.ids,...ids])]);}
-  setDraft(null);setMarquee(null);
- };
- const cancel=()=>{const g=gesture.current;gesture.current=null;if(g&&["move","scale","rotate","anchor"].includes(g.kind))p.onPreview(g.original);setDraft(null);setMarquee(null);};
- const finishPen=()=>{if(pen.length<2){setPen([]);return;}const s=shape("Path",`M${pen.map(v=>v.join(" ")).join("L")}Z`,"#c5ed45");p.onCommit({...p.scene,shapes:[...p.scene.shapes,s]});p.setSelection([s.id]);setPen([]);p.onTool("select");};
- useLayoutEffect(()=>{if(p.tool!=="pen")setPen([]);},[p.tool]);
- const input=p.view!=="result",output=p.view!=="input"&&!!p.resultSvg;
- const previewPaths=useMemo(()=>{if(!p.resultSvg)return [];const doc=new DOMParser().parseFromString(p.resultSvg,"image/svg+xml");if(doc.querySelector("defs,g,svg svg"))return [];return Array.from(doc.querySelectorAll("path"),el=>({d:el.getAttribute("d")??"",transform:el.getAttribute("transform")??undefined}));},[p.resultSvg]);
- const normalizedPreview=useMemo(()=>p.resultSvg?svgView(stageSvg(p.resultSvg)):"",[p.resultSvg]);
- const sourcePreview=useMemo(()=>p.scene.source?svgView(p.scene.source):"",[p.scene.source]);
- const editable=input&&!p.scene.source&&p.view!=="split";
+ const move=(e:PE)=>{if(tap.current?.id===e.pointerId&&dist(tap.current.screen,[e.clientX,e.clientY])>5)tap.current=null;if(!gesture.current){if(p.tool==="pen"&&editable)setHover(pos(e));return;}if(gesture.current.pointer!==e.pointerId)return;pending.current={q:pos(e),alt:e.altKey,shift:e.shiftKey};if(!raf.current)raf.current=requestAnimationFrame(()=>{raf.current=0;const next=pending.current;pending.current=null;if(next)process(next);});};
+ const end=(e:PE)=>{touches.current.delete(e.pointerId);if(tap.current?.id===e.pointerId){const t=tap.current;tap.current=null;if(!touches.current.size&&editable)p.setSelection(t.shape?[t.shape]:[]);}const g=gesture.current;if(!g||g.pointer!==e.pointerId)return;clearFrame();process({q:pos(e),alt:e.altKey,shift:e.shiftKey});gesture.current=null;if(g.next)p.onCommit(g.next,g.original,g.selection);else if(g.kind==="move"&&!g.moved&&g.clickId)p.setSelection([g.clickId]);else if(g.kind==="marquee"){if(g.marquee){const m=g.marquee,contained=pos(e)[0]>=g.start[0];const ids=p.scene.shapes.filter(s=>{if(s.hidden||s.locked)return false;const b=worldBounds(s);return b&&(contained?b.x>=m.x&&b.x+b.w<=m.x+m.w&&b.y>=m.y&&b.y+b.h<=m.y+m.h:b.x+b.w>=m.x&&b.x<=m.x+m.w&&b.y+b.h>=m.y&&b.y<=m.y+m.h);}).map(s=>s.id);p.setSelection([...new Set([...g.ids,...ids])]);}else p.setSelection(g.ids);}else if(g.kind==="draw"&&g.draft){p.onCommit({...g.original,shapes:[...g.original.shapes,g.draft]},g.original,g.selection);p.setSelection([g.draft.id]);p.onTool("select");}resetVisual();try{if(host.current?.hasPointerCapture(e.pointerId))host.current.releasePointerCapture(e.pointerId);}catch{}};
+ useEffect(()=>{const key=(e:KeyboardEvent)=>{if(e.key==="Escape"&&(gesture.current||penRef.current.length)){e.preventDefault();e.stopPropagation();cancel();updatePen([]);setHover(null);}else if(p.tool==="pen"&&penRef.current.length&&host.current?.contains(document.activeElement)){if(e.key==="Enter"){e.preventDefault();e.stopPropagation();finishPen(false);}else if(e.key==="Backspace"){e.preventDefault();e.stopPropagation();updatePen(penRef.current.slice(0,-1));}}};const blur=()=>{cancel();touches.current.clear();tap.current=null;};window.addEventListener("keydown",key,true);window.addEventListener("blur",blur);return()=>{window.removeEventListener("keydown",key,true);window.removeEventListener("blur",blur);};});
+ useLayoutEffect(()=>{if(p.tool!=="pen"){updatePen([]);setHover(null);}if(gesture.current)cancel();},[p.tool,p.view,p.scene.source]);
+ useEffect(()=>()=>{clearFrame();},[]);
  const cursor=p.space||p.tool==="hand"?"grab":p.tool==="select"||p.tool==="direct"?"default":"crosshair";
- const drawShapes=(outline=false,ghost=false)=>p.scene.shapes.filter(s=>!s.hidden).map(s=><g key={s.id} transform={transform(s)} opacity={ghost?.8*s.opacity:s.opacity}><path ref={el=>{if(el)paths.current.set(s.id,el);else paths.current.delete(s.id);}} d={s.d} fill={outline?"none":s.fill} fillRule={s.winding} stroke={outline?"#71717a":s.stroke} strokeWidth={outline?1.3/scale:s.strokeWidth} onPointerDown={e=>editable&&begin(e,s.id)} style={{cursor:editable&&!s.locked?(p.tool==="select"?"move":cursor):cursor}}/>{editable&&p.selection.includes(s.id)&&!s.locked&&p.tool==="direct"&&(()=>{const commands=editableCommands(s.d),r=3.4/scale/Math.max(Math.abs(s.sx),Math.abs(s.sy),.01);let prior:Point|undefined;return <g stroke="#2563eb" strokeWidth={1/scale} fill="#fff">{commands.map((command,i)=>{const c=command as unknown as Record<string,number>;if(!("x" in c&&"y" in c))return null;const previous=prior;prior=[c.x,c.y];return <g key={i}>{previous&&"x1" in c&&<line x1={previous[0]} y1={previous[1]} x2={c.x1} y2={c.y1} pointerEvents="none"/>}{"x2" in c&&<line x1={c.x} y1={c.y} x2={c.x2} y2={c.y2} pointerEvents="none"/>}{(["","1","2"] as const).filter(k=>("x"+k) in c&&("y"+k) in c).map(k=>k===""?<rect key={k} data-anchor="true" x={c.x-r} y={c.y-r} width={2*r} height={2*r} onPointerDown={e=>beginAnchor(e,s,commands,i,k)} style={{cursor:"crosshair"}}/>:<circle key={k} cx={c["x"+k]} cy={c["y"+k]} r={r*.8} onPointerDown={e=>beginAnchor(e,s,commands,i,k)} style={{cursor:"crosshair"}}/>)}</g>;})}</g>;})()}{editable&&p.selection.includes(s.id)&&!s.locked&&p.tool!=="direct"&&boxes[s.id]&&(()=>{const b=boxes[s.id],r=4/scale/Math.max(Math.abs(s.sx),Math.abs(s.sy),.01),m=art.current?.getCTM(),el=paths.current.get(s.id),ctm=el?.getCTM();const center=m&&ctm?new DOMPoint(b.x+b.w/2,b.y+b.h/2).matrixTransform(m.inverse().multiply(ctm)):new DOMPoint(s.x+b.x+b.w/2,s.y+b.y+b.h/2);return <g fill="#fff" stroke="#2563eb" strokeWidth={1/scale} vectorEffect="non-scaling-stroke"><rect x={b.x} y={b.y} width={b.w} height={b.h} fill="none" pointerEvents="none" vectorEffect="non-scaling-stroke"/>{[[b.x,b.y],[b.x+b.w,b.y],[b.x+b.w,b.y+b.h],[b.x,b.y+b.h]].map(([x,y],i)=><rect key={i} x={x-r} y={y-r} width={2*r} height={2*r} style={{cursor:"nwse-resize"}} onPointerDown={e=>begin(e,s.id,"scale",[center.x,center.y])}/>)}
- <line x1={b.x+b.w/2} y1={b.y} x2={b.x+b.w/2} y2={b.y-18/scale} pointerEvents="none"/><circle cx={b.x+b.w/2} cy={b.y-18/scale} r={r} style={{cursor:"crosshair"}} onPointerDown={e=>begin(e,s.id,"rotate",[center.x,center.y])}/></g>;})()}</g>);
- return <div ref={host} className="canvas-host" data-testid="canvas-host">
- <svg ref={svg} className="editor-canvas" width={size.w} height={size.h} style={{cursor}} onPointerDown={e=>begin(e)} onPointerMove={move} onPointerUp={end} onPointerCancel={cancel} onDoubleClick={()=>p.tool==="pen"&&finishPen()} onWheel={e=>{const factor=Math.exp(-e.deltaY*.0016);const next=Math.max(.15,Math.min(8,p.camera.zoom*factor));const box=svg.current!.getBoundingClientRect(),x=e.clientX-box.left-size.w/2,y=e.clientY-box.top-size.h/2,ratio=next/p.camera.zoom;p.setCamera({zoom:next,x:x-(x-p.camera.x)*ratio,y:y-(y-p.camera.y)*ratio});}}>
- <defs><pattern id="art-grid" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M10 0H0V10" stroke="#e5e7eb" strokeWidth=".5" fill="none"/></pattern><clipPath id="art-clip"><rect width="800" height="560"/></clipPath><clipPath id="split-clip"><rect x="400" width="400" height="560"/></clipPath><clipPath id="split-input"><rect width="400" height="560"/></clipPath></defs>
- <g ref={art} transform={`translate(${tx} ${ty}) scale(${scale})`}>
- <text x="0" y={-10/scale} className="artboard-label" fontSize={11/scale}>01 · {p.scene.name}</text>
- <rect width="800" height="560" fill="#fff" className="artboard-paper"/>
- {p.grid&&<rect width="800" height="560" fill="url(#art-grid)" pointerEvents="none"/>}
+ const handle=(e:PE,kind:"resize"|"rotate",h?:Point)=>{e.stopPropagation();if(frame)begin(e,undefined,{kind,frame,handle:h,ids:p.selection.filter(id=>p.scene.shapes.some(s=>s.id===id&&!s.locked&&!s.hidden))});};
+ const selectOverlay=editable&&frame&&p.tool==="select"&&(()=>{const b=frame.box,m=frame.matrix,points=corners(b).map(v=>map(m,v)),top=map(m,[b.x+b.w/2,b.y]),center=map(m,[b.x+b.w/2,b.y+b.h/2]),d=sub(top,center),hs:Point[]=frame.single?[[0,0],[.5,0],[1,0],[1,.5],[1,1],[.5,1],[0,1],[0,.5]]:[[0,0],[1,0],[1,1],[0,1]];return <g stroke="#2563eb" fill="white"><polygon points={points.map(v=>v.join(",")).join(" ")} fill="none" vectorEffect="non-scaling-stroke" pointerEvents="none"/>{hs.map(h=><Glyph key={h.join()} p={map(m,[b.x+b.w*h[0],b.y+b.h*h[1]])}><rect data-resize-handle={h.join()} x="-4" y="-4" width="8" height="8" rx="1" style={{cursor:h[0]===.5?"ns-resize":h[1]===.5?"ew-resize":h[0]===h[1]?"nwse-resize":"nesw-resize"}} onPointerDown={e=>handle(e,"resize",h)}/></Glyph>)}<Glyph p={top}><g transform={"rotate("+(Math.atan2(d[1],d[0])*180/Math.PI+90)+")"}><line y2="-22" pointerEvents="none"/><circle data-rotate-handle="true" cy="-23" r="4" style={{cursor:"crosshair"}} onPointerDown={e=>handle(e,"rotate")}/></g></Glyph></g>;})();
+ const directOverlay=editable&&p.tool==="direct"&&p.scene.shapes.filter(s=>p.selection.includes(s.id)&&!s.hidden&&!s.locked).map(s=>{const cmds=commandsFor(s.d),m=matrix(s);let prior:Point|undefined;return <g key={s.id} stroke="#2563eb" fill="white">{cmds.map((cmd,i)=>{const c=cmd as unknown as Record<string,number>;if(!("x"in c&&"y"in c)){if(cmd.type===SVGPathData.CLOSE_PATH)prior=undefined;return null;}const prev=prior;prior=map(m,[c.x,c.y]);const control=(k:"1"|"2")=>map(m,[c["x"+k],c["y"+k]]);return <g key={i}>{prev&&"x1"in c&&<line x1={prev[0]} y1={prev[1]} x2={control("1")[0]} y2={control("1")[1]} vectorEffect="non-scaling-stroke" pointerEvents="none"/>}{"x2"in c&&<line x1={prior[0]} y1={prior[1]} x2={control("2")[0]} y2={control("2")[1]} vectorEffect="non-scaling-stroke" pointerEvents="none"/>}{(["","1","2"]as const).filter(k=>("x"+k)in c&&("y"+k)in c).map(k=><Glyph key={k} p={map(m,[c["x"+k],c["y"+k]])}>{k===""?<rect data-anchor="true" x="-4" y="-4" width="8" height="8" style={{cursor:"crosshair"}} onPointerDown={e=>{e.stopPropagation();begin(e,undefined,{kind:"anchor",id:s.id,ids:[s.id],commands:cmds,index:i,coord:k});}}/>:<circle data-bezier-handle="true" r="3.5" style={{cursor:"crosshair"}} onPointerDown={e=>{e.stopPropagation();begin(e,undefined,{kind:"anchor",id:s.id,ids:[s.id],commands:cmds,index:i,coord:k});}}/>}</Glyph>)}</g>;})}</g>;});
+ return <div ref={host} tabIndex={0} aria-label="Vector canvas" className={"canvas-host"+(dragging?" editing":"")} data-testid="canvas-host" data-zoomport="true" style={{cursor}} onPointerDown={e=>begin(e,(e.target as Element).closest("[data-shape-id]")?.getAttribute("data-shape-id")??undefined)} onPointerMove={move} onPointerUp={end} onPointerCancel={e=>{touches.current.delete(e.pointerId);tap.current=null;if(gesture.current?.pointer===e.pointerId)cancel();}} onLostPointerCapture={e=>{if(gesture.current?.pointer===e.pointerId)cancel();}} onDoubleClick={()=>{if(p.tool==="pen")finishPen(false);else if(p.tool==="select"&&p.selection.length===1)p.onTool("direct");}} onContextMenu={e=>{e.preventDefault();const id=(e.target as Element).closest("[data-shape-id]")?.getAttribute("data-shape-id");if(id&&!p.selection.includes(id))p.setSelection([id]);p.onContext?.({x:e.clientX,y:e.clientY});}}>
+ <svg className="editor-canvas" width={size.width} height={size.height} aria-hidden="true">
+ <defs><pattern id="art-grid" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M10 0H0V10" stroke="#e5e7eb" strokeWidth=".5" fill="none"/></pattern><clipPath id="art-clip"><rect width="800" height="560"/></clipPath><clipPath id="split-clip"><rect x={split} width={800-split} height="560"/></clipPath><clipPath id="split-input"><rect width={split} height="560"/></clipPath></defs>
+ <g ref={art} data-testid="zoomport-world"><Glyph p={[0,0]}><text x="0" y="-10" className="artboard-label" fontSize="11" pointerEvents="none">01 · {p.scene.name}</text></Glyph><rect width="800" height="560" fill="#fff" className="artboard-paper"/>{p.grid&&<rect width="800" height="560" fill="url(#art-grid)" pointerEvents="none"/>}
  <g clipPath="url(#art-clip)">
- {input&&<g clipPath={p.view==="split"?"url(#split-input)":undefined}>{p.scene.source?<image width="800" height="560" href={sourcePreview} opacity={p.view==="overlay"?.75:1} pointerEvents="none"/>:drawShapes(p.view==="outline",p.view==="overlay"&&!!p.resultSvg)}</g>}
- {output&&<g clipPath={p.view==="split"?"url(#split-clip)":undefined} pointerEvents="none">{(p.view==="overlay"||p.view==="outline")&&previewPaths.length?previewPaths.map((path,i)=><path key={i} {...path} fill="none" stroke="#2563eb" strokeWidth={1.7/scale} strokeDasharray={p.view==="overlay"?String(5/scale)+" "+String(3/scale):undefined}/>):p.view!=="outline"&&<image width="800" height="560" href={normalizedPreview} opacity={p.view==="overlay"?.45:1}/>}</g>}
- {p.view==="split"&&output&&<line x1="400" x2="400" y1="0" y2="560" stroke="#2563eb" strokeWidth={1/scale}/>}
+ {input&&<g clipPath={p.view==="split"?"url(#split-input)":undefined}>{p.scene.source?<image width="800" height="560" href={sourceUrl} opacity={p.view==="overlay"?.75:1} pointerEvents="none"/>:p.scene.shapes.filter(s=>!s.hidden).map(s=><path key={s.id} data-shape-id={s.id} d={s.d} transform={transform(s)} fill={p.view==="outline"?"none":s.fill} fillRule={s.winding} stroke={p.view==="outline"?"#71717a":s.stroke} strokeWidth={p.view==="outline"?1.2:s.strokeWidth} vectorEffect={p.view==="outline"?"non-scaling-stroke":undefined} opacity={p.view==="overlay"&&output?.8*s.opacity:s.opacity} pointerEvents={s.locked?"none":undefined} style={{cursor:editable&&!s.locked&&p.tool==="select"?"move":cursor}}/>)}</g>}
+ {output&&<g clipPath={p.view==="split"?"url(#split-clip)":undefined} pointerEvents="none">{(p.view==="overlay"||p.view==="outline")&&previewPaths.length?previewPaths.map((v,i)=><path key={i} {...v} fill="none" stroke="#2563eb" strokeWidth="1.6" vectorEffect="non-scaling-stroke" strokeDasharray={p.view==="overlay"?"5 3":undefined}/>):p.view!=="outline"&&<image width="800" height="560" href={previewUrl} opacity={p.view==="overlay"?.45:1}/>}</g>}
+ {p.view==="split"&&output&&<><line x1={split} x2={split} y1="0" y2="560" stroke="#2563eb" strokeWidth="1.5" vectorEffect="non-scaling-stroke" pointerEvents="none"/><line data-split-handle="true" x1={split} x2={split} y1="0" y2="560" stroke="transparent" strokeWidth="16" vectorEffect="non-scaling-stroke" style={{cursor:"ew-resize"}} onPointerDown={e=>{e.stopPropagation();begin(e,undefined,{kind:"split"});}}/><Glyph p={[split,280]}><rect x="-8" y="-13" width="16" height="26" rx="4" fill="#2563eb" stroke="white" style={{cursor:"ew-resize"}} onPointerDown={e=>{e.stopPropagation();begin(e,undefined,{kind:"split"});}}/></Glyph></>}
  {draft&&<path d={draft.d} fill={draft.fill} stroke={draft.stroke==="none"?"#2563eb":draft.stroke} strokeWidth={draft.strokeWidth} opacity=".75" pointerEvents="none"/>}
- {pen.length>0&&<><polyline points={pen.map(v=>v.join(",")).join(" ")} fill="none" stroke="#2563eb" strokeWidth={1/scale}/>{pen.map(([x,y],i)=><circle key={i} cx={x} cy={y} r={3/scale} fill="white" stroke="#2563eb" onPointerDown={e=>{if(i===0&&pen.length>2){e.stopPropagation();finishPen();}}}/>)}</>}
- {marquee&&<rect {...marquee} width={marquee.w} height={marquee.h} fill="#2563eb" fillOpacity=".12" stroke="#2563eb" strokeWidth={1/scale}/>}
- </g></g>
- {p.showRulers&&<g className="rulers" pointerEvents="none"><rect width={size.w} height="19"/><rect width="20" height={size.h}/>{Array.from({length:Math.ceil(size.w/50)},(_,i)=><g key={i}><path d={`M${i*50} 14v5`}/><text x={i*50+3} y="11">{Math.round((i*50-tx)/scale)}</text></g>)}{Array.from({length:Math.ceil(size.h/50)},(_,i)=><g key={i}><path d={`M15 ${i*50}h5`}/><text x="3" y={i*50+10} transform={`rotate(-90 8 ${i*50+10})`}>{Math.round((i*50-ty)/scale)}</text></g>)}</g>}
- </svg>
- </div>;
+ {pen.length>0&&<g stroke="#2563eb" fill="none"><path d={penPath(pen,false)} strokeWidth="1.5" vectorEffect="non-scaling-stroke" pointerEvents="none"/>{hover&&!gesture.current&&<path d={penPath([pen.at(-1)!,{p:hover}],false)} strokeDasharray="4 3" vectorEffect="non-scaling-stroke" pointerEvents="none"/>}{pen.map((v,i)=><g key={i}>{v.out&&<line x1={v.p[0]} y1={v.p[1]} x2={v.out[0]} y2={v.out[1]} vectorEffect="non-scaling-stroke" pointerEvents="none"/>}<Glyph p={v.p}><rect x="-4" y="-4" width="8" height="8" fill="white" pointerEvents="none"/></Glyph></g>)}</g>}
+ </g>{guides.map((v,i)=><line key={i} x1={v.axis===0?v.value:-10000} x2={v.axis===0?v.value:10000} y1={v.axis===1?v.value:-10000} y2={v.axis===1?v.value:10000} stroke="#ec4899" strokeDasharray="4 3" vectorEffect="non-scaling-stroke" pointerEvents="none"/>)}{selectOverlay}{directOverlay}{marquee&&<rect x={marquee.x} y={marquee.y} width={marquee.w} height={marquee.h} fill="#2563eb" fillOpacity=".1" stroke="#2563eb" vectorEffect="non-scaling-stroke" pointerEvents="none"/>}
+ </g>{p.showRulers&&<Rulers camera={p.camera} size={size}/>}</svg></div>;
 }
-export function LabCanvas({a,b,setA,setB,mode,result,width}:{a:Cubic;b:Cubic;setA:(a:Cubic)=>void;setB:(b:Cubic)=>void;mode:"curve"|"stroke"|"slice"|"research";result:any;width:number}){
- const ref=useRef<SVGSVGElement>(null),drag=useRef<{which:"a"|"b";i:number}|null>(null);
- function down(e:PE,which:"a"|"b",i:number){e.stopPropagation();drag.current={which,i};ref.current?.setPointerCapture(e.pointerId);}
- function move(e:PE){const d=drag.current,m=ref.current?.getScreenCTM();if(!d||!m)return;const q=new DOMPoint(e.clientX,e.clientY).matrixTransform(m.inverse()),src=d.which==="a"?a:b;const next=src.map((p,i)=>i===d.i?[Math.round(q.x),Math.round(q.y)] as Point:p) as unknown as Cubic;(d.which==="a"?setA:setB)(next);}
+export function LabCanvas({a,b,setA,setB,mode,result,width,camera,space,touchEdit}:{a:Cubic;b:Cubic;setA:(a:Cubic)=>void;setB:(b:Cubic)=>void;mode:"curve"|"stroke"|"slice"|"research";result:any;width:number;camera:CameraController;space:boolean;touchEdit:boolean}){
+ const host=useRef<HTMLDivElement>(null),world=useRef<SVGGElement>(null),drag=useRef<{which:"a"|"b";i:number;id:number;original:Cubic}|null>(null);
+ const size=useViewport(camera,host,world,{pan:space,touchEdit,editing:()=>!!drag.current});
+ function down(e:PE,which:"a"|"b",i:number){if(navigationOwns(e,space,touchEdit)||e.button!==0)return;e.stopPropagation();host.current?.focus({preventScroll:true});camera.stop();drag.current={which,i,id:e.pointerId,original:which==="a"?a:b};host.current?.setPointerCapture(e.pointerId);}
+ function move(e:PE){const d=drag.current;if(!d||d.id!==e.pointerId)return;const q=clientToWorld(camera,host.current!,e),next=d.original.map((p,i)=>i===d.i?[Math.round(q.x),Math.round(q.y)]as Point:p)as unknown as Cubic;(d.which==="a"?setA:setB)(next);}
+ const end=(e:PE)=>{if(drag.current?.id!==e.pointerId)return;move(e);drag.current=null;};
+ const cancel=()=>{const d=drag.current;if(d){drag.current=null;(d.which==="a"?setA:setB)(d.original);}};
+ useEffect(()=>{window.addEventListener("blur",cancel);return()=>window.removeEventListener("blur",cancel);});
  const showB=mode!=="stroke";
- return <div className="lab-stage"><svg ref={ref} viewBox="0 0 800 560" onPointerMove={move} onPointerUp={()=>drag.current=null} onPointerCancel={()=>drag.current=null} className="lab-artboard">
+ return <div ref={host} className="canvas-host lab-stage" data-testid="lab-viewport" data-zoomport="true" tabIndex={0} aria-label="Geometry laboratory canvas" onPointerMove={move} onPointerUp={end} onPointerCancel={cancel} onLostPointerCapture={cancel}><svg width={size.width} height={size.height} className="editor-canvas lab-artboard"><g ref={world} data-testid="zoomport-world"><rect width="800" height="560" fill="white" className="artboard-paper"/>
  {mode==="slice"&&<rect x="230" y="150" width="340" height="260" fill="#c5ed45" opacity=".55"/>}
  {mode==="stroke"&&result?.contours?.map((c:Cubic[],i:number)=><path key={i} d={c.map((v,j)=>j===0?cubicD(v):"C"+v.slice(1).map(p=>p.join(" ")).join(" ")).join("")+"Z"} fill="#c5ed45" stroke="#6b8a16" strokeWidth="1"/>)}
  {mode==="slice"&&result?.regions?.map((r:any,i:number)=><path key={i} d={r.contours.map((c:number[][])=>"M"+c.map(p=>p.map(v=>v*result.grid_size).join(" ")).join("L")+"Z").join(" ")} fill={i%2?"#c5ed45":"#29292d"} fillOpacity=".75"/>)}
- <path d={cubicD(a)} fill="none" stroke="#252528" strokeWidth={mode==="stroke"?1.5:3}/>
- {showB&&<path d={cubicD(b)} fill="none" stroke="#8bb91d" strokeWidth="3"/>}
- {([["a",a],...(showB?[["b",b]]:[])] as ["a"|"b",Cubic][]).map(([which,c])=><g key={which} stroke="#2563eb" fill="#fff"><path d={`M${c[0].join(" ")}L${c[1].join(" ")}M${c[2].join(" ")}L${c[3].join(" ")}`} strokeDasharray="4 3" fill="none"/>{c.map(([x,y],i)=><circle key={i} cx={x} cy={y} r={i===0||i===3?5:4} style={{cursor:"grab"}} onPointerDown={e=>down(e,which,i)}/>)}</g>)}
- {mode==="curve"&&result?.contacts?.map((c:any,i:number)=><g key={i}><circle cx={c.point[0]} cy={c.point[1]} r="6" fill="#2563eb" stroke="white" strokeWidth="2"/><text x={c.point[0]+10} y={c.point[1]-10} fill="#2563eb" fontSize="12">C{i+1}</text></g>)}
- {mode==="stroke"&&<text x="24" y="32" fontSize="12" fill="#71717a">Width {width}</text>}
- </svg></div>;
+ <path d={cubicD(a)} fill="none" stroke="#252528" strokeWidth={mode==="stroke"?1.5:3}/>{showB&&<path d={cubicD(b)} fill="none" stroke="#8bb91d" strokeWidth="3"/>}
+ {([["a",a],...(showB?[["b",b]]:[])]as ["a"|"b",Cubic][]).map(([which,c])=><g key={which} stroke="#2563eb" fill="#fff"><path d={"M"+c[0].join(" ")+"L"+c[1].join(" ")+"M"+c[2].join(" ")+"L"+c[3].join(" ")} strokeDasharray="4 3" vectorEffect="non-scaling-stroke" fill="none"/>{c.map((p,i)=><Glyph key={i} p={p}><circle data-lab-handle={which+i} r={i===0||i===3?5:4} style={{cursor:"grab"}} onPointerDown={e=>down(e,which,i)}/></Glyph>)}</g>)}
+ {mode==="curve"&&result?.contacts?.map((c:any,i:number)=><Glyph key={i} p={c.point}><circle r="6" fill="#2563eb" stroke="white" strokeWidth="2"/><text x="10" y="-10" fill="#2563eb" fontSize="12">C{i+1}</text></Glyph>)}
+ {mode==="stroke"&&<text x="24" y="32" fontSize="12" fill="#71717a">Width {width}</text>}</g></svg></div>;
 }
