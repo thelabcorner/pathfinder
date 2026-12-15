@@ -2,318 +2,487 @@
   "phasor": "00c45d604b15c9178000f2b9d264e4b5a2deba2d",
   "sieve": "15ce4ab6d9b5021e63f156a1c1683f36158a179f",
   "durationMs": 16000,
-  "geometry": "Four actual curve-native Boolean outputs; animated reveal only, not morph interpolation.",
-  "operations": [
-    {
-      "op": "intersection",
-      "area": 20332.84744195015
-    },
-    {
-      "op": "union",
-      "area": 95109.01617077073
-    },
-    {
-      "op": "difference",
-      "area": 37388.08436443217
-    },
-    {
-      "op": "xor",
-      "area": 74776.16872882057
-    }
-  ],
-  "operands": [
-    {
-      "contours": [
-        {
-          "kind": "cubic",
-          "segments": [
-            [
-              [
-                919.07988777,
-                106.093240666
-              ],
-              [
-                951.858516537,
-                158.550012096
-              ],
-              [
-                916.162658617,
-                239.984108932
-              ],
-              [
-                839.350957594,
-                287.98138677
-              ]
-            ],
-            [
-              [
-                839.350957594,
-                287.98138677
-              ],
-              [
-                762.539256571,
-                335.978664607
-              ],
-              [
-                673.698740997,
-                332.363530765
-              ],
-              [
-                640.92011223,
-                279.906759334
-              ]
-            ],
-            [
-              [
-                640.92011223,
-                279.906759334
-              ],
-              [
-                608.141483463,
-                227.449987904
-              ],
-              [
-                643.837341383,
-                146.015891068
-              ],
-              [
-                720.649042406,
-                98.01861323
-              ]
-            ],
-            [
-              [
-                720.649042406,
-                98.01861323
-              ],
-              [
-                797.460743429,
-                50.021335393
-              ],
-              [
-                886.301259003,
-                53.636469235
-              ],
-              [
-                919.07988777,
-                106.093240666
-              ]
-            ]
-          ]
-        }
-      ],
-      "fill": [
-        37,
-        38,
-        33
-      ]
-    },
-    {
-      "contours": [
-        {
-          "kind": "cubic",
-          "segments": [
-            [
-              [
-                1081.07988777,
-                279.906759334
-              ],
-              [
-                1048.301259003,
-                332.363530765
-              ],
-              [
-                959.460743429,
-                335.978664607
-              ],
-              [
-                882.649042406,
-                287.98138677
-              ]
-            ],
-            [
-              [
-                882.649042406,
-                287.98138677
-              ],
-              [
-                805.837341383,
-                239.984108932
-              ],
-              [
-                770.141483463,
-                158.550012096
-              ],
-              [
-                802.92011223,
-                106.093240666
-              ]
-            ],
-            [
-              [
-                802.92011223,
-                106.093240666
-              ],
-              [
-                835.698740997,
-                53.636469235
-              ],
-              [
-                924.539256571,
-                50.021335393
-              ],
-              [
-                1001.350957594,
-                98.01861323
-              ]
-            ],
-            [
-              [
-                1001.350957594,
-                98.01861323
-              ],
-              [
-                1078.162658617,
-                146.015891068
-              ],
-              [
-                1113.858516537,
-                227.449987904
-              ],
-              [
-                1081.07988777,
-                279.906759334
-              ]
-            ]
-          ]
-        }
-      ],
-      "fill": [
-        37,
-        38,
-        33
-      ]
-    }
-  ],
+  "source": "Statue of Liberty 3D Scan, metron3d, CC BY 4.0, https://doi.org/10.5281/zenodo.10355435",
+  "meshSha256": "1aa3bf4b8acd467f94dae4bbdaf76adf2dcc4f63072c2c88f528cd705f869115",
+  "fieldSha256": "d1fcea18603ff2c5e565a8db59e37281c3084b593918d11dee42d8024b503fb1",
   "viewBox": [
     0,
     0,
     1200,
     400
   ],
+  "geometry": {
+    "method": "Exact integer grid Boolean intersection of scanline silhouette with complementary half-planes",
+    "cut": "x+y=206",
+    "occupiedCells": 4872,
+    "halfArea2": [
+      "3746",
+      "5998"
+    ]
+  },
   "dither": {
     "method": "blue-noise",
-    "size": 16,
+    "size": 32,
     "seed": 217,
-    "pitch": 4.5,
-    "fill": 1
+    "cohortSeed": 721,
+    "pitch": 1,
+    "cohorts": 16
   },
   "timeline": {
-    "initialHold": 1.68,
-    "revealSeconds": 1.25,
-    "stageSeconds": 4,
-    "loopSeconds": 16
+    "split": [
+      2.15,
+      3.65
+    ],
+    "dissolve": [
+      4.1,
+      8.75
+    ],
+    "reform": [
+      9.1,
+      11.65
+    ],
+    "rejoin": [
+      11.8,
+      13.8
+    ]
   },
-  "svgSha256": "987b06d0444d5b04535ffeec799b04cb50aa47f7889dccf6698ae0c1257a49cc",
-  "reducedMotion": "Static intersection",
+  "svgSha256": "d850a21a6c310fb6fcc3b7d1991da5e07baa90a851ce8792686f76a7b19f0df3",
+  "stillSha256": "8e190396175711d4fd52f8e46237b4b7f054747446dafa6faf84ec9675937f0e",
+  "reducedMotion": "Intact Liberty, static picture source",
   "phasorReport": {
     "status": "exact",
     "guarantee": "structural-under-preconditions-not-browser-certified",
     "effects": [
       {
-        "target": "state-01",
+        "target": "upper",
+        "property": "x",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "upper",
+        "property": "y",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "lower",
+        "property": "x",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "lower",
+        "property": "y",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "lower-dots",
+        "property": "x",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "lower-dots",
+        "property": "y",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "lower-surface",
         "property": "opacity",
         "lowering": "native-smil-scalar",
         "rule": "structural-equivalence-candidate",
         "browserVerification": "not-run"
       },
       {
-        "target": "sweep-01",
-        "property": "width",
-        "lowering": "native-smil-scalar",
-        "rule": "structural-equivalence-candidate",
-        "browserVerification": "not-run"
-      },
-      {
-        "target": "state-02",
+        "target": "lower-detail",
         "property": "opacity",
         "lowering": "native-smil-scalar",
         "rule": "structural-equivalence-candidate",
         "browserVerification": "not-run"
       },
       {
-        "target": "sweep-02",
-        "property": "width",
-        "lowering": "native-smil-scalar",
-        "rule": "structural-equivalence-candidate",
-        "browserVerification": "not-run"
-      },
-      {
-        "target": "state-03",
+        "target": "cut",
         "property": "opacity",
         "lowering": "native-smil-scalar",
         "rule": "structural-equivalence-candidate",
         "browserVerification": "not-run"
       },
       {
-        "target": "sweep-03",
-        "property": "width",
-        "lowering": "native-smil-scalar",
-        "rule": "structural-equivalence-candidate",
-        "browserVerification": "not-run"
-      },
-      {
-        "target": "state-04",
-        "property": "opacity",
-        "lowering": "native-smil-scalar",
-        "rule": "structural-equivalence-candidate",
-        "browserVerification": "not-run"
-      },
-      {
-        "target": "sweep-04",
-        "property": "width",
-        "lowering": "native-smil-scalar",
-        "rule": "structural-equivalence-candidate",
-        "browserVerification": "not-run"
-      },
-      {
-        "target": "scanner",
-        "property": "x1",
-        "lowering": "native-smil-scalar",
-        "rule": "structural-equivalence-candidate",
-        "browserVerification": "not-run"
-      },
-      {
-        "target": "scanner",
+        "target": "cut",
         "property": "x2",
         "lowering": "native-smil-scalar",
         "rule": "structural-equivalence-candidate",
         "browserVerification": "not-run"
       },
       {
-        "target": "scanner",
+        "target": "cut",
+        "property": "y2",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "grain-0",
+        "property": "x",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "grain-0",
+        "property": "y",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "grain-0",
+        "property": "opacity",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "grain-1",
+        "property": "x",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "grain-1",
+        "property": "y",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "grain-1",
+        "property": "opacity",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "grain-2",
+        "property": "x",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "grain-2",
+        "property": "y",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "grain-2",
+        "property": "opacity",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "grain-3",
+        "property": "x",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "grain-3",
+        "property": "y",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "grain-3",
+        "property": "opacity",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "grain-4",
+        "property": "x",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "grain-4",
+        "property": "y",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "grain-4",
+        "property": "opacity",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "grain-5",
+        "property": "x",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "grain-5",
+        "property": "y",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "grain-5",
+        "property": "opacity",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "grain-6",
+        "property": "x",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "grain-6",
+        "property": "y",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "grain-6",
+        "property": "opacity",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "grain-7",
+        "property": "x",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "grain-7",
+        "property": "y",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "grain-7",
+        "property": "opacity",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "grain-8",
+        "property": "x",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "grain-8",
+        "property": "y",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "grain-8",
+        "property": "opacity",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "grain-9",
+        "property": "x",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "grain-9",
+        "property": "y",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "grain-9",
+        "property": "opacity",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "grain-10",
+        "property": "x",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "grain-10",
+        "property": "y",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "grain-10",
+        "property": "opacity",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "grain-11",
+        "property": "x",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "grain-11",
+        "property": "y",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "grain-11",
+        "property": "opacity",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "grain-12",
+        "property": "x",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "grain-12",
+        "property": "y",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "grain-12",
+        "property": "opacity",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "grain-13",
+        "property": "x",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "grain-13",
+        "property": "y",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "grain-13",
+        "property": "opacity",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "grain-14",
+        "property": "x",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "grain-14",
+        "property": "y",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "grain-14",
+        "property": "opacity",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "grain-15",
+        "property": "x",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "grain-15",
+        "property": "y",
+        "lowering": "native-smil-scalar",
+        "rule": "structural-equivalence-candidate",
+        "browserVerification": "not-run"
+      },
+      {
+        "target": "grain-15",
         "property": "opacity",
         "lowering": "native-smil-scalar",
         "rule": "structural-equivalence-candidate",
         "browserVerification": "not-run"
       }
     ],
-    "bytes": 41479
+    "bytes": 145084
   },
   "sieveReport": {
     "strategy": "static",
     "objective": "balanced",
-    "width": 570,
-    "height": 310,
-    "columns": 126,
-    "rows": 68,
-    "cells": 8568,
+    "width": 210,
+    "height": 176,
+    "columns": 210,
+    "rows": 176,
+    "cells": 36960,
     "intervals": 0,
-    "sampleCount": 8568,
+    "sampleCount": 36960,
     "durationMs": 0,
     "fps": 0,
-    "bytes": 32097,
-    "staticCells": 8568,
+    "bytes": 77200,
+    "staticCells": 36960,
     "dynamicCells": 0,
     "changedCells": 0,
     "loopSeamCells": 0,
@@ -321,7 +490,7 @@
     "tracks": 0,
     "paths": 1,
     "geometryCopies": 0,
-    "selectionScore": 32097,
+    "selectionScore": 77200,
     "candidateBytes": {},
     "candidateMetrics": {},
     "skippedCandidates": [],

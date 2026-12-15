@@ -1,60 +1,264 @@
-<p align="center"><img src="assets/pathfinder.svg" alt="Pathfinder. Four Boolean operations on overlapping cubic contours, revealed through a monochrome halftone sampling sweep." width="100%"></p>
-
 <p align="center">
-  <a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-27272a"></a>
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="assets/pathfinder-still.svg">
+    <img src="assets/pathfinder.svg" alt="Pathfinder. The Statue of Liberty splits diagonally, separates into two Boolean regions, dissolves into blue-noise stipple and reassembles." width="100%">
+  </picture>
 </p>
 
-A black-box study of Adobe Illustrator's Pathfinder geometry, with a numerical contact kernel and executable closed-path Boolean operations in Rust, WebAssembly, TypeScript and Python.
+An experimental reconstruction of the numerical behavior of Adobe Illustrator's Pathfinder, and an independently implemented geometry library for polygonal and cubic Boolean operations.
 
-The [Boolean engine](docs/BOOLEAN_ENGINE.md) implements all ten operation policies through two explicit backends: bounded integer-grid overlay and an experimental curve-native tagged sweep. The [geometry extensions](docs/GEOMETRY_ENGINE.md) add finite open-path slicing, constant-width stroke expansion, exact rational intersection projection with transverse certificates, and lossless Outline chaining. These are independent of the inferred Adobe compatibility kernel. Both Boolean backends return mathematically empty results as empty; Outline ownership and Adobe-specific materialization remain hypotheses.
+**996 live executions · 972 distinct fixtures.** The experiments record anchors, handles, contour hierarchy, winding, area and appearance before and after live Pathfinder effects are expanded in Illustrator 31.0.1 (build 8R). No Adobe source code was used.
 
-## Observations
+[Research](#research) · [Operations](#operations) · [Mathematics](#mathematics) · [Usage](#usage) · [Verification](#verification) · [MIT](LICENSE)
 
-The corpus contains 996 executions of 972 distinct synthetic fixtures in Illustrator 31.0.1 (build 8R). The original 892 executions and the supplementary 104 executions are stored separately, with independent checksums. The experiments used the live Pathfinder effect followed by expansion. The input and output anchors, handles, contour hierarchy and appearance were recorded. [Measurements and batch metadata](research/data/) are included.
+## Operations
 
-For isolated cubic/line intersections, a uniform dyadic subdivision model explains the measured coordinates with an RMSE of 0.00003948 pt across 218 contacts. Of these, 211 fall within one diagonal increment of the candidate 1/16384 pt coordinate lattice. The 36 fixtures designed around a prospective quantized precision transition all meet that tolerance. One contact near the closing chord was excluded from the scoring set. See the [recomputed results](research/data/model-score.json) and [scoring code](tools/score.mjs).
+The inferred numerical compatibility kernel and the two Boolean engines are separate contracts. The former approximates observed Illustrator contact behavior; the latter implement regularized geometric sets. Empty mathematical results are returned as empty, even where the measured Illustrator route retains input artwork.
 
-## Mathematical studies
+| Operation | Region selection | Grid | Curve-native |
+|---|---|---|---|
+| Unite | Any operand | Yes | Experimental |
+| Minus Front | Backmost minus all others | Yes | Experimental |
+| Intersect | All operands | Yes | Experimental |
+| Exclude | Odd membership parity | Yes | Experimental |
+| Divide | Connected faces by membership | Yes | Experimental |
+| Trim | Visible painted ownership | Yes | Experimental |
+| Merge | Visible equal RGB regions | Yes | Experimental |
+| Crop | Underlying painted ownership inside frontmost | Yes | Experimental |
+| Outline | Painted incident edges and chains | Experimental | Experimental |
+| Minus Back | Frontmost minus all others | Yes | Experimental |
 
-The [research series](research/studies/) develops the interpolation bound, curve contact conditioning, tangent-preserving cubic reconstruction, planar arrangement and winding algebra, all ten operation policies, and competing numerical representation hypotheses.
+The [grid engine](docs/BOOLEAN_ENGINE.md) uses integer overlay, independent nonzero/even-odd winding rules, compound contours, and explicit opt-in to cubic linearization. The curve-native engine builds one tagged sweep topology and extracts cubic output. Both accept up to 16 operands.
 
-The supplementary experiment crosses eight integral rectilinear configurations with all ten operations and adds 24 curve-pair cases. An independent [integer-cell oracle](research/studies/orthogonal_oracle.py) compares coverage, paint, connected partitions and outline edges on 179 eligible cases. Of 167 filled-operation cases, 149 match the predicted coverage and paint; the remaining 18 retain the source appearance where the mathematical result would be empty. Neither tested Outline rule explains every case. A revised Crop partition rule matches all 12 eligible cases, but was derived after inspecting the data.
+[Geometry extensions](docs/GEOMETRY_ENGINE.md) add finite open-path slicing, constant-width stroke expansion (caps, joins, dashes and optional nonzero regularization), exact rational intersection projection and transverse contact certificates. Outline returns atomic edges and lossless chains. Complex appearance, singular contacts, open cutters integrated into multi-operand operations, and complete Adobe parity remain outside the supported profile.
 
-The [numerical study](research/data/numerical-studies.json) compares chord contacts with locally refined curve intersections, evaluates 200 contact-handle reconstructions and independently integrates the signed area of 1,441 captured closed paths. These are conditional comparisons, not a certificate for unrestricted Illustrator parity.
+## Research
 
-Recompute the studies after building the TypeScript package:
+The original 892 executions and the supplementary 104 have independent SHA-256 manifests. Numerical comparisons are conditional on the stated eligibility; repeated operations on identical geometry are not independent observations.
 
-    node tools/score.mjs --check
-    python research/studies/orthogonal_oracle.py --check
-    node tools/study-numerics.mjs --check
+| Study | Principal result |
+|---|---|
+| [Cubic numerics](research/studies/01-cubic-numerics.md) | 218 isolated curve/line contacts: chord-model RMSE 0.00003948 pt; 211 within the diagonal candidate grid increment. All 36 prospective transition probes meet that tolerance. |
+| [Curve/curve contacts](research/data/numerical-studies.json) | 50 matched contacts from 43 operations: chord RMSE 0.00032628 pt versus 0.14940030 pt for locally refined intersections. |
+| [Handle reconstruction](research/data/numerical-studies.json) | 200 eligible controls: translating a handle with the observed anchor improves RMSE from 0.00969467 to 0.00006910 pt. |
+| [Signed cubic area](research/data/numerical-studies.json) | 1,441 closed output paths; opposite-sign Green integral residual RMSE 1.33e-10 pt². |
+| [Arrangement algebra](research/studies/02-arrangement-algebra.md) | 179 eligible orthogonal fixtures. 149/167 filled operations match predicted coverage and paint; 18 mathematically empty cases retain source appearance. |
+| [Numerical representation](research/studies/03-representation.md) | Universal nearest-grid model fails translated and fractional-origin probes. |
+| [Algebraic contacts](docs/GEOMETRY_ENGINE.md#exact-algebraic-contact-analysis) | 70 independent exact SymPy resultant/root-count comparisons; transverse existence and uniqueness certificates. |
+| [Open slicing](docs/GEOMETRY_ENGINE.md#finite-centerline-slicing) | Both measured regions of an open Divide fixture reproduced within 0.004 pt², conserving grid area. |
+| [Stroke expansion](docs/GEOMETRY_ENGINE.md#stroke-expansion) | Analytic cap and dash tests; rectangular stroke raw algebraic area 4100 pt², regularized filled area 4000 pt². |
+| [Outline chains](research/data/outline-chain-study.json) | 11/12 matching undirected chain partitions, ignoring collinear subdivisions and ordering; one unpainted-edge discrepancy. |
+| [Materialization](research/data/materialization-study.json) | Sign-dependent rounding fits both bounds of 48/48 wide-overlap cases, but fails some phase and magnitude probes. |
+| [Verification](research/studies/04-verification.md) | Proof obligations, competing hypotheses and remaining experiments. |
 
-## Numerical model
+The [collection method](research/METHOD.md), [fixtures](research/collection/), [observations and scores](research/data/), and [reproduction scripts](tools/) are included.
 
-For a cubic with control points P0 through P3, define the second differences:
+## Mathematics
 
-![D0 = P0 − 2P1 + P2; D1 = P1 − 2P2 + P3](assets/math/second-difference.svg)
+### Cubic approximation and precision
 
-The linear interpolation error bound on a parameter interval of width h is:
+For control points P0 through P3, the Bernstein representation is
 
-![The infinity norm of B minus L is at most h squared over eight times the maximum second derivative norm, equal to three quarters M h squared](assets/math/bound.svg)
+![Cubic Bernstein polynomial](assets/math/bernstein.svg)
 
-The observed transition near the documented nominal precision of 10 microns is consistent with an upward-quantized precision. Here p is in microns, and the threshold is in points.
+Define the second differences:
 
-![q = 2 to the minus 14; tau(p) = 4q/3 times ceiling(72p / (25400q))](assets/math/precision.svg)
+![Second differences of four cubic controls](assets/math/second-difference.svg)
 
-A global bound on the second differences determines the number of uniform dyadic subdivisions:
+The maximum infinity-norm second derivative is six times the maximum second-difference norm M. On an interval of width h the linear interpolant L satisfies
 
-![M is the maximum infinity norm of D0 and D1; n is the maximum of zero and ceiling(log base four of M divided by tau)](assets/math/depth.svg)
+![Global infinity-norm interpolation error bound](assets/math/bound.svg)
 
-The model intersects the resulting chords, recovers the parameter on each original curve, and reconstructs its cubic subinterval by De Casteljau subdivision. Translating the control handle by the endpoint displacement preserves its local tangent vector:
+The observed default-precision transition lies between 0.037840 and 0.037843 pt in M. At nominal precision p microns, an upward-quantized threshold is a candidate model:
 
-![H prime = H + I minus B(t)](assets/math/handle.svg)
+![Candidate quantum and precision threshold](assets/math/precision.svg)
 
-The final coordinate materialization rule remains unresolved. The library returns unquantized chord contacts and original-curve residuals. The precision parameter is a model parameter; measurements at non-default Illustrator precision settings remain outstanding.
+![Sufficient uniform dyadic subdivision depth](assets/math/depth.svg)
 
-## Use
+For M = 0 the sufficient depth is zero. A sufficient bound need not yield the smallest tessellation that meets the actual error. Canonical line cubics require special treatment because their locus is straight but their parameterization is nonlinear.
 
-Rust:
+For a power-basis cubic a + bt + ct² + dt³, uniform sampling can use forward differences:
+
+![First, second and third forward differences](assets/math/forward-difference.svg)
+
+Repeated additions advance the sample and differences in order. This is an alternative computational mechanism, not evidence that Illustrator uses it.
+
+### Contact conditioning and tangent-preserving reconstruction
+
+Given chords p + su and r + tv, transverse contact parameters follow from cross products:
+
+![Chord intersection parameters](assets/math/chord-contact.svg)
+
+Interpolating the original dyadic parameter addresses gives a candidate contact. The two input approximation bounds give a bound on the original-curve residual:
+
+![Sum of input chord approximation bounds limits residual](assets/math/contact-residual.svg)
+
+Residual is not distance to a true intersection. For A(t) - B(u) = 0, the Jacobian becomes ill-conditioned when tangents approach parallelism:
+
+![Contact Jacobian and determinant magnitude](assets/math/conditioning.svg)
+
+Newton refinement can improve mathematical accuracy while worsening compatibility with Illustrator's measured chord locations. The 50 matched curve/curve contacts are conditional on association with isolated output anchors and successful local refinement, not a test of complete root discovery.
+
+Following De Casteljau subdivision, translate the contact-adjacent handle by the anchor displacement:
+
+![Tangent-preserving handle correction](assets/math/handle.svg)
+
+For endpoint corrections at both ends, the Bernstein weights form a convex combination of the endpoint displacements. The entire cubic satisfies
+
+![Maximum reconstructed curve displacement bounded by the maximum endpoint correction](assets/math/correction-bound.svg)
+
+Endpoint derivatives are preserved, not the entire original locus or curvature. The 200-handle comparison uses observed anchor positions and tests reconstruction conditional on the contact.
+
+### Arrangements, winding and area
+
+Each open face carries a winding vector indexed by operand. Across a directed edge the difference of incident face windings equals the signed source multiplicity. Starting from the unbounded face, the winding vector determines membership using each operand's fill rule.
+
+![Winding propagation and membership](assets/math/winding.svg)
+
+For a planar embedded graph with C connected components and the unbounded face included,
+
+![Euler characteristic](assets/math/euler.svg)
+
+Select open faces and extract boundaries between retained and non-retained regions. Divide distinguishes full membership masks; Trim and Crop distinguish visible ownership; Merge coalesces equal RGB regions. A hole contributes to its compound operand's winding, not a separate paint object. Outline selects edges rather than faces. The [exact finite-cell oracle](research/studies/orthogonal_oracle.py) evaluates these policies independently of the floating curve solver.
+
+Green's theorem gives signed area directly from closed cubic power-basis coefficients C_i.
+
+![Green integral for cubic signed area](assets/math/green-area.svg)
+
+The captured coordinate convention gives the opposite sign. A local origin reduces cancellation. Algebraic area is not generally filled area for self-intersecting contours. Regularized sets obey
+
+![Area identities for union, intersection and symmetric difference](assets/math/area-identities.svg)
+
+The grid backend returns exact integer twice-area as a decimal string. For grid size g in points:
+
+![Grid shoelace area and conversion to document units](assets/math/grid-area.svg)
+
+Exact output area arithmetic does not establish exact unquantized topology; constructed intersections can be snapped.
+
+### Algebraic contact certificates
+
+Eliminate u from the paired cubic equations using a Sylvester determinant over exact rational polynomials, and symmetrically eliminate t:
+
+![Resultant eliminating the second curve parameter](assets/math/resultant.svg)
+
+Square-free reduction and Sturm sequences count distinct real roots:
+
+![Square-free polynomial and Sturm recurrence](assets/math/sturm.svg)
+
+![Exact half-open interval root count](assets/math/root-count.svg)
+
+A root at the left domain boundary is represented separately. Projection roots can have complex partners or partners outside the other parameter domain. Exact dyadic Bernstein hulls filter candidate pairs. For the left half of a cubic, multiply the control points by eight to retain integer arithmetic:
+
+![Exact scaled De Casteljau subdivision](assets/math/dyadic-hull.svg)
+
+At depth 24 and absolute integer coordinates at most one million, scaled controls fit signed i128. Disjoint hulls exclude real intersections; surviving boxes alone do not establish existence.
+
+Precondition the function A - B using the sign-adjusted adjugate of its midpoint Jacobian. Exact Bernstein control signs on the local rectangle certify the Poincaré–Miranda boundary conditions for the transformed map g:
+
+![Opposite-face sign inequalities for existence](assets/math/miranda.svg)
+
+Strict lower-face inequalities respect the half-open Sturm cells. For uniqueness, derivative Bernstein controls bound the transformed Jacobian G throughout the rectangle:
+
+![Strict positive diagonal dominance of the transformed Jacobian](assets/math/jacobian.svg)
+
+The average Jacobian along any segment between two parameter points inherits strict diagonal dominance and is nonsingular. Consequently two distinct points cannot have equal function values. Together the tests certify exactly one real intersection in an accepted pair. Other pairs remain unresolved; zero resultants, singular contacts and common components are not silently converted to point intersections.
+
+See the [proof and implementation details](docs/GEOMETRY_ENGINE.md#exact-algebraic-contact-analysis).
+
+### Open cutters, stroke geometry and Outline
+
+A finite open centerline partitions the normalized subject only where it separates a region. It is not implicitly closed and has no stroke width. A dangling internal cutter need not divide a face. Before and after grid area expose intersection-snapping drift.
+
+Stroke dash admission uses the control polygon length as an upper bound on cubic arc length:
+
+![Cubic arc length bounded by control polygon length](assets/math/stroke-length.svg)
+
+For a straight centerline of length L and width w, ideal cap areas are
+
+![Analytic butt, square and round cap areas](assets/math/stroke-cap.svg)
+
+The stroke fitter's tolerance is not a global certified Hausdorff bound; upstream round arcs have a separate approximation tolerance. Raw outlines can self-overlap, so nonzero regularization is explicit.
+
+Outline traces every atomic edge once. A chain continues through a degree-two vertex only when both incident edges have equal RGB paint. Other vertices terminate chains. Cycle direction, start point and ordering are not certified against Adobe. The remaining unpainted fixture concerns edge ownership.
+
+### Coordinate materialization
+
+A staged representation is plausible because binary32 coordinate spacing increases at powers of two:
+
+![Binary32 spacing as a function of normal exponent](assets/math/binary32.svg)
+
+The retrospective sign-dependent hypothesis is
+
+![Negative coordinates round upward; nonnegative coordinates round to nearest with ties toward positive infinity](assets/math/materialization.svg)
+
+| Family | Nearest | Sign-dependent |
+|---|---:|---:|
+| Wide-overlap coordinates | 36/48 | 48/48 |
+| Earlier phase holdout | 20/24 | 24/24 |
+| Tie cases | 42/48 | 44/48 |
+| Phase cases | 110/120 | 109/120 |
+| Magnitude cases | 36/36 | 33/36 |
+
+The earlier holdout is retrospective for the new model. One-path zero-area materializations are distinguished from mathematically empty geometry and retained inputs. This candidate is deliberately not installed as a production quantizer.
+
+## Usage
+
+The source-distributed Rust crate is the canonical Boolean and geometry implementation. TypeScript/WASM and Python's native-process adapter use the same contract. The independent numerical contact kernels remain available in Rust, TypeScript and Python.
+
+```sh
+cargo build --release --locked
+npm ci --prefix typescript
+npm run build --prefix typescript
+python -m pip install -e ./python
+wasm-pack build --target nodejs --out-dir wasm/pkg --release
+```
+
+### Boolean geometry
+
+Pass this JSON on standard input to the native executable with --boolean:
+
+```json
+{
+  "operation": "divide",
+  "grid_size": 0.000001,
+  "operands": [
+    {
+      "fill": [220, 30, 50],
+      "contours": [{"kind": "polygon", "points": [[0,0],[100,0],[100,100],[0,100]]}]
+    },
+    {
+      "fill": [25, 100, 230],
+      "contours": [{"kind": "polygon", "points": [[50,25],[150,25],[150,125],[50,125]]}]
+    }
+  ]
+}
+```
+
+For curve-native output use --curves, remove grid_size and specify epsilon. Cubic contours contain continuous, explicitly closed [P0,P1,P2,P3] segments; grid cubic inputs require explicit curve_tolerance. See [Boolean engine](docs/BOOLEAN_ENGINE.md) for the complete contract, limits and coordinate conversion.
+
+TypeScript, with the initialized WASM module:
+
+```ts
+import { createBooleanEngine, createCurveEngine, createGeometryEngine }
+  from "./typescript/dist/index.js";
+
+const grid = createBooleanEngine(wasm);
+const curves = createCurveEngine(wasm);
+const geometry = createGeometryEngine(wasm);
+const result = grid(request);
+```
+
+Python, with an explicitly supplied native binary:
+
+```python
+from pathfinder_research import execute_boolean, execute_curves, execute_geometry
+
+result = execute_boolean(request, executable="target/release/pathfinder")
+```
+
+On Windows use the executable's .exe suffix. The --geometry CLI accepts tagged requests: slice, expandStroke, isolate and algebraicProject. See [Geometry extensions](docs/GEOMETRY_ENGINE.md) for complete examples.
+
+### Numerical compatibility kernel
 
 ```rust
 use pathfinder_research::{intersections, reconstruct};
@@ -66,8 +270,6 @@ let hit = &result.contacts[0];
 let segment = reconstruct(&a, hit.a, 1.0, hit.point, a[3]).unwrap();
 ```
 
-TypeScript:
-
 ```ts
 import { intersections } from "./typescript/dist/index.js";
 const result = intersections(
@@ -76,40 +278,65 @@ const result = intersections(
 );
 ```
 
-Python:
-
 ```python
 from pathfinder_research import intersections
+
 result = intersections(
     [(0,0), (0,100), (100,100), (100,0)],
     [(25,-5), (25,-5), (25,80), (25,80)],
 )
 ```
 
-Build and reproduce from a checkout:
+The no-argument native CLI and analyze_wasm take a contact request containing a, b and precision. Results report chord contacts and original-curve residuals; ambiguous or excessive-work cases are explicit.
+
+## Verification
+
+| Check | Recorded result |
+|---|---:|
+| Native Windows x64 / Ubuntu WSL x64 | 27 tests each |
+| Original contact parity | 222 fixtures |
+| Grid Boolean parity | 203 fixtures |
+| Curve-native Boolean parity | 203 fixtures |
+| Geometry action parity | 24 fixtures |
+| Independent exact-cell reference | 179 per backend |
+| Exact CAS comparisons | 70 |
+| Randomized rectangle identity checks | 4,000 |
+| Warning-denying Clippy / release WASM | Passed |
+
+The engineering tests do not add to the 996 live Illustrator observations. Windows and Linux suites passed separately; direct native-to-native parity and macOS verification remain outstanding. Hosted GitHub Actions activation requires workflow authorization.
 
 ```sh
+cargo fmt --all -- --check
+cargo clippy --locked --all-targets -- -D warnings
 cargo test --locked
 cargo build --release --locked
-npm ci --prefix typescript
 npm test --prefix typescript
-python -m pip install -e ./python
 python -m unittest discover -s python/tests
 wasm-pack build --target nodejs --out-dir wasm/pkg --release
 node tools/parity.mjs
-node tools/score.mjs
+node tools/boolean-parity.mjs
+node tools/geometry-parity.mjs
+python -m pip install sympy==1.14.0
+python tools/verify-algebraic.py
+node tools/score.mjs --check
+python research/studies/orthogonal_oracle.py --check
+node tools/study-numerics.mjs --check
+python tools/study-outline-chains.py --check
+node tools/study-materialization.mjs --check
 ```
 
-The WASM package exposes `analyze_wasm(input: string): string`, accepting the same JSON as the Rust CLI: `{"a":[[0,0],[0,100],[100,100],[100,0]],"b":[[25,-5],[25,-5],[25,80],[25,80]],"precision":10}`. These packages are source-distributed.
+The [three-platform CI template](ci/github-actions.yml) contains these checks. The [benchmark](examples/benchmark_boolean.rs) measures in-process release geometry without JSON or process startup; recorded measurements are in the [Boolean engine documentation](docs/BOOLEAN_ENGINE.md).
 
-The [CI template](ci/github-actions.yml) runs the same checks on Linux. Copy it to `.github/workflows/ci.yml` to enable GitHub Actions.
+## Artwork and equation sources
 
-## Scope
+The header reuses the original [SIEVE Liberty study](https://github.com/thelabcorner/SIEVE), derived from **Statue of Liberty 3D Scan** by metron3d ([source](https://doi.org/10.5281/zenodo.10355435), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Adaptations: orthographic projection and lighting by SIEVE, cropping, vector-grid Boolean intersection, tonal terraces and animated disintegration by Pathfinder. The reproducible sample field is in [liberty-field.json](assets/liberty-field.json).
 
-The numerical kernel implements the inferred cubic contact and tangent-preserving reconstruction model. The separate Boolean backends implement closed polygon and cubic operand selection, mixed fill rules, compound regions and solid RGB ownership. The grid backend requires explicit opt-in for cubic linearization; the curve-native backend retains curved output and remains experimental. Separate APIs implement finite open cutters and constant-width stroke expansion. Exact algebraic projection and transverse existence/uniqueness certification are available for bounded integer controls, not a general exact curve arrangement. Complex appearance, unpainted Outline ownership, exact chain ordering and Adobe-specific output rounding are not certified. See the [API and bounds](docs/BOOLEAN_ENGINE.md) and [geometry extensions](docs/GEOMETRY_ENGINE.md).
+The two halves are computed by Pathfinder's grid engine as complementary half-plane intersections of the sampled silhouette.
 
-The full observations cover all ten Pathfinder operations, including topology and paint inheritance. The [research notes](research/METHOD.md) describe the experimental procedure, competing models, and remaining tests. The implementation was written independently from the experimental evidence.
+![Complementary 45-degree half-plane intersections conserve area](assets/math/fracture.svg)
 
-The header uses [PHASOR](https://github.com/thelabcorner/Phasor) for native SVG motion and [SIEVE](https://github.com/thelabcorner/SIEVE) for a reusable blue-noise halftone. The four illustrated regions are computed by Pathfinder's curve-native Boolean backend. Rebuild with `node tools/build-hero.mjs` after building the release binary and the two sibling compiler checkouts; verify with `node tools/verify-hero.mjs`. Equation artwork is generated by LaTeX and dvisvgm; source is in `assets/math/`. Rebuild it with `python tools/render-equations.py` after installing those tools.
+[PHASOR](https://github.com/thelabcorner/Phasor) compiles root-timeline motion into native SVG animation; SIEVE supplies deterministic blue-noise ranks. A separate static SVG provides the reduced-motion picture source. Build with node tools/build-hero.mjs after compiling the release binary and sibling compilers. Verify with node tools/verify-hero.mjs. [Provenance](assets/hero-provenance.json) and [browser evidence](assets/hero-browser-verification.json) accompany the asset.
 
-Jackson Cummings · Independent applied research · MIT
+All displayed equations are standalone SVGs generated by LaTeX and dvisvgm, with matching TeX sources in [assets/math](assets/math/). Rebuild with `python tools/render-equations.py` and validate links and path-only equation artwork with `python tools/verify-readme.py`. No external equation service is required.
+
+Jackson Cummings · Independent applied research · [MIT](LICENSE) (code; Liberty-derived artwork retains CC BY 4.0 attribution).

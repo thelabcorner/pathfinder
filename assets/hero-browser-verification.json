@@ -1,17 +1,25 @@
 {
-  "svgSha256": "987b06d0444d5b04535ffeec799b04cb50aa47f7889dccf6698ae0c1257a49cc",
+  "svgSha256": "d850a21a6c310fb6fcc3b7d1991da5e07baa90a851ce8792686f76a7b19f0df3",
   "browser": "Chromium 158.0.8127.108",
   "viewport": [
     1200,
     400
   ],
   "checks": {
-    "phaseHolds": 4,
-    "synchronizedSweep": true,
+    "visibleLabels": [
+      "pathfinder",
+      "Curve geometry. Boolean topology."
+    ],
+    "areaConservation": true,
+    "cutAndSplit": true,
+    "cohortDissolution": true,
+    "reassembly": true,
+    "sampledFrames": 8,
+    "distinctFrames": 6,
     "pixelIdenticalLoopSeam": true,
     "inlineReducedMotion": true,
     "imageModePlayback": true,
-    "imageModeReducedMotion": true,
+    "reducedMotionPictureSource": true,
     "noPageErrors": true
   }
 }
