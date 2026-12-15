@@ -1,5 +1,7 @@
 {
-  "source_commit": "b4e0cc1fadb713a4548d667ecaabb49993c5da94",
-  "source": "apps/studio",
-  "built_at": "2026-12-15T02:18:24.462Z"
+    "source_commit":  "783b27fd73a983aa3237bbb57ad4fb7948636b07",
+    "source":  "apps/studio",
+    "built_at":  "2026-12-15T02:39:47.1254358Z",
+    "wasm_sha256":  "afe6f44ee1792994e7921273e313dac75d5f49104e6dfb31ad179ecbbafee65a",
+    "wasm_reused_from":  "b4e0cc1fadb713a4548d667ecaabb49993c5da94"
 }
